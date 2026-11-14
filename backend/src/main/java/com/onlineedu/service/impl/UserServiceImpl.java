@@ -1,0 +1,87 @@
+package com.onlineedu.service.impl;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.onlineedu.common.BusinessException;
+import com.onlineedu.dto.RegisterRequest;
+import com.onlineedu.entity.User;
+import com.onlineedu.mapper.UserMapper;
+import com.onlineedu.service.SmsService;
+import com.onlineedu.service.UserService;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+@Service
+public class UserServiceImpl implements UserService {
+
+    /** 新用户默认角色 */
+    private static final String DEFAULT_ROLE = "STUDENT";
+
+    /** 密码加密器：把明文密码变成不可逆的 BCrypt 密文 */
+    private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+
+    private final UserMapper userMapper;
+    private final SmsService smsService;
+
+    public UserServiceImpl(UserMapper userMapper, SmsService smsService) {
+        this.userMapper = userMapper;
+        this.smsService = smsService;
+    }
+
+    @Override
+    public List<User> listAll() {
+        // 查询所有用户，按 id 倒序（最新注册的排在最前面）
+        return userMapper.selectList(
+                new LambdaQueryWrapper<User>().orderByDesc(User::getId)
+        );
+    }
+
+    @Override
+    public void register(RegisterRequest request) {
+        // ① 校验验证码：确认"申请人确实是这个手机号的主人"
+        //    这一步会顺便把 Redis 里的验证码删掉，防止一条验证码注册两次
+        smsService.verifyCode(request.getPhone(), request.getCode());
+
+        // ② 查重：手机号在 user 表里是不是已经存在
+        //    数据库虽然有唯一索引兜底，但先查一遍才能给用户一句"人话"提示
+        Long samePhoneCount = userMapper.selectCount(
+                new LambdaQueryWrapper<User>().eq(User::getPhone, request.getPhone())
+        );
+        if (samePhoneCount > 0) {
+            throw new BusinessException("该手机号已注册，请直接登录");
+        }
+
+        // ③ 把前端传来的参数组装成一个 User 对象
+        User user = new User();
+        user.setPhone(request.getPhone());
+        // 关键：绝不能存明文密码！encode() 会把 "123456" 变成类似
+        // $2a$10$N9qo8uLOickgx2ZMRZoMy... 的 60 位密文，且无法反推回明文
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
+        user.setNickname(buildNickname(request.getNickname(), request.getPhone()));
+        user.setRole(DEFAULT_ROLE);   // 前端无权指定角色，只能注册成学生
+        user.setStatus(1);            // 1 = 正常可用
+
+        // ④ 时间字段必须自己设置：user 表里 create_time 没有数据库默认值
+        LocalDateTime now = LocalDateTime.now();
+        user.setCreateTime(now);
+        user.setUpdateTime(now);
+
+        // ⑤ 插入数据库（MyBatis-Plus 的 insert 方法）
+        userMapper.insert(user);
+    }
+
+    /**
+     * 生成昵称：用户填了就用自己的，没填就给个默认昵称
+     * 例如手机号 13800001234 → 昵称"学员1234"
+     */
+    private String buildNickname(String nickname, String phone) {
+        if (StringUtils.hasText(nickname)) {
+            return nickname;
+        }
+        return "学员" + phone.substring(phone.length() - 4);
+    }
+}

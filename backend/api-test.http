@@ -1,0 +1,55 @@
+### 1. 发送短信验证码
+POST http://localhost:8080/api/auth/send-code
+Content-Type: application/json
+
+{
+  "phone": "13900001111"
+}
+
+
+### 2. 用户注册（先把上一步控制台里的验证码填到 code 里）
+POST http://localhost:8080/api/auth/register
+Content-Type: application/json
+
+{
+  "phone": "13900001111",
+  "code": "964928",
+  "password": "123456",
+  "nickname": "小张"
+}
+
+### 3. 用户注册（昵称不填，看后端会不会自动生成"学员xxxx"）
+POST http://localhost:8080/api/auth/register
+Content-Type: application/json
+
+{
+  "phone": "13900002222",
+  "code": "124958",
+  "password": "123456"
+}
+
+### 4. 参数校验测试：手机号格式不对
+POST http://localhost:8080/api/auth/register
+Content-Type: application/json
+
+{
+  "phone": "12345",
+  "code": "123456",
+  "password": "123456"
+}
+
+### 5. 参数校验测试：密码太短
+POST http://localhost:8080/api/auth/register
+Content-Type: application/json
+
+{
+  "phone": "13900001111",
+  "code": "123456",
+  "password": "123"
+}
+
+### 6. 查看用户列表（应该能看到刚注册的用户，且密码字段不会返回给前端）
+GET http://localhost:8080/api/user/list
+
+### 7. 课程分类列表
+GET http://localhost:8080/api/category/list

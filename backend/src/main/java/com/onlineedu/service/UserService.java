@@ -1,0 +1,21 @@
+package com.onlineedu.service;
+
+import com.onlineedu.dto.RegisterRequest;
+import com.onlineedu.entity.User;
+
+import java.util.List;
+
+/**
+ * 用户业务接口
+ */
+public interface UserService {
+
+    /** 查询所有用户（管理员端"用户管理"功能用） */
+    List<User> listAll();
+
+    /**
+     * 用户注册：校验验证码 → 查手机号是否已注册 → 加密密码 → 写入 user 表
+     * @param request 前端提交的注册参数（手机号、验证码、密码、昵称）
+     */
+    void register(RegisterRequest request);
+}

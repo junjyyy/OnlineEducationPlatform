@@ -1,0 +1,58 @@
+# ============================================================
+# Spring Boot 配置文件（application.yml）
+# 项目启动时会自动读取这里的配置
+# 注意：YAML 对缩进非常严格！必须用空格缩进（不能用 Tab），同级的配置要对齐
+# ============================================================
+
+server:
+  # 项目运行的端口号：浏览器访问 http://localhost:8080
+  port: 8080
+
+spring:
+  application:
+    # 这个后端服务的名字
+    name: online-education-backend
+
+  # ---------- 数据库连接配置（最重要） ----------
+  datasource:
+    # MySQL 8 的驱动类名（固定写法，背下来也行）
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    # 连接地址：jdbc:mysql://主机:端口/数据库名?各种参数
+    # useUnicode + characterEncoding：保证中文不乱码
+    # serverTimezone：时区，用上海时间，否则时间会差 8 小时
+    # useSSL=false：本地开发不加密（否则会有警告）
+    # allowPublicKeyRetrieval=true：允许获取公钥（MySQL 8 认证需要）
+    url: jdbc:mysql://localhost:3306/online_edu?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    # 数据库账号
+    username: root
+    # 数据库密码（这是你本机 MySQL 的密码。⚠️ 不要把带密码的配置发到公开仓库如 GitHub）
+    password: ${DB_PASSWORD}
+
+  # ---------- Redis 连接配置 ----------
+  data:
+    redis:
+      host: localhost
+      port: 6380
+      database: 0
+      password: "123456"
+
+# ---------- MyBatis-Plus 配置 ----------
+mybatis-plus:
+  configuration:
+    # 下划线转驼峰：数据库的 create_time 自动对应 Java 的 createTime
+    # 有了这个，字段名就不用一个个去映射了
+    map-underscore-to-camel-case: true
+    # 把执行的 SQL 打印到控制台，方便学习和排错（正式上线要关掉）
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      # 主键策略：数据库自增
+      id-type: auto
+
+# ---------- JWT 令牌配置 ----------
+jwt:
+  # 签名密钥：必须是 32 个字符以上，否则 jjwt 会报 WeakKeyException
+  # ⚠️ 正式环境要换成随机长串，并且不能提交到公开仓库
+  secret: online-education-platform-jwt-secret-key-2026-change-me
+  # 令牌有效期（小时）
+  expire-hours: 24
