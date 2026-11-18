@@ -1,5 +1,6 @@
 package com.onlineedu.controller;
 
+import com.onlineedu.annotation.RequireRole;
 import com.onlineedu.common.Result;
 import com.onlineedu.entity.User;
 import com.onlineedu.service.UserService;
@@ -11,7 +12,9 @@ import java.util.List;
 
 /**
  * 用户控制器（管理员端"用户管理"相关接口）
+ * 整个类都要求 ADMIN 角色
  */
+@RequireRole("ADMIN")
 @RestController
 @RequestMapping("/api/user")
 public class UserController {
