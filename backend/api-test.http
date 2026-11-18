@@ -223,3 +223,28 @@ Content-Type: application/json
 ### 30. 新 token 访问分类 → 200（证明拉黑只影响那一个 token）
 GET http://localhost:8080/api/category/list
 Authorization: Bearer {{t2}}
+
+### 31. 课程列表（不带 token，游客视角）
+GET http://localhost:8080/api/course/list
+
+### 32. 课程列表（带 token，登录用户视角）
+GET http://localhost:8080/api/course/list
+Authorization: Bearer {{t1}}
+
+### 33. 无参数：全部已上架课程（应 3 门）
+GET http://localhost:8080/api/course/list
+
+### 34. 按分类筛选：categoryId=2（Python开发）
+GET http://localhost:8080/api/course/list?categoryId=2
+
+### 35. 关键词搜索：Java
+GET http://localhost:8080/api/course/list?keyword=Java
+
+### 36. 分类 + 关键词组合
+GET http://localhost:8080/api/course/list?categoryId=1&keyword=Java
+
+### 37. 不存在的分类（应返回空数组）
+GET http://localhost:8080/api/course/list?categoryId=999
+
+### 38. 空关键词（应等价于不过滤，返回 3 门）
+GET http://localhost:8080/api/course/list?keyword=
