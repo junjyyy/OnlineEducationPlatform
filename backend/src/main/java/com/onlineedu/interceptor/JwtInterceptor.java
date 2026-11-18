@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.onlineedu.annotation.RequireRole;
 import com.onlineedu.common.Result;
 import com.onlineedu.common.UserContext;
+import com.onlineedu.service.TokenService;
 import com.onlineedu.util.JwtUtil;
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.http.HttpServletRequest;
@@ -25,10 +26,12 @@ public class JwtInterceptor implements HandlerInterceptor {
 
     private final JwtUtil jwtUtil;
     private final ObjectMapper objectMapper;
+    private final TokenService tokenService;
 
-    public JwtInterceptor(JwtUtil jwtUtil, ObjectMapper objectMapper) {
+    public JwtInterceptor(JwtUtil jwtUtil, ObjectMapper objectMapper,TokenService tokenService) {
         this.jwtUtil = jwtUtil;
         this.objectMapper = objectMapper;
+        this.tokenService = tokenService;
     }
 
     @Override
@@ -57,6 +60,13 @@ public class JwtInterceptor implements HandlerInterceptor {
         String token = header.substring(7);
         try {
             Claims claims = jwtUtil.parseToken(token);
+
+            // ：签名是真的，但可能已经"退出登录"了
+            if (tokenService.isBlacklisted(token)) {
+                writeError(response, 401, "登录已失效，请重新登录");
+                return false;
+            }
+
             UserContext.setUserId(Long.valueOf(claims.getSubject()));
             UserContext.setRole(claims.get("role", String.class));
         } catch (Exception e) {

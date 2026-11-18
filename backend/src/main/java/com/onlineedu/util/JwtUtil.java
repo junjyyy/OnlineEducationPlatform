@@ -57,4 +57,14 @@ public class JwtUtil {
                 .parseSignedClaims(token)              // 会同时检查过期时间
                 .getPayload();
     }
+
+    /**
+     * 令牌还剩多少毫秒有效期（已过期返回 0）
+     * 退出登录时用它来给 Redis 黑名单设置"同步过期时间"
+     */
+    public long getRemainingMillis(String token) {
+        Claims claims = parseToken(token);
+        long remaining = claims.getExpiration().getTime() - System.currentTimeMillis();
+        return Math.max(remaining, 0);
+    }
 }

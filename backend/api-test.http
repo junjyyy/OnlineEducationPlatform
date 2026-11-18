@@ -181,3 +181,45 @@ Authorization: Bearer {{studentToken}}
 
 ### 24. 不带 token 访问用户列表 → 401
 GET http://localhost:8080/api/user/list
+
+### 25. 登录并保存 token
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "phone": "13800000001",
+  "password": "123456"
+}
+
+> {%
+    client.global.set("t1", response.body.data.token);
+%}
+
+### 26. 用这个 token 访问分类 → 200
+GET http://localhost:8080/api/category/list
+Authorization: Bearer {{t1}}
+
+### 27. 退出登录 → 200
+POST http://localhost:8080/api/auth/logout
+Authorization: Bearer {{t1}}
+
+### 28. 再用同一个 token 访问分类 → 401（关键！）
+GET http://localhost:8080/api/category/list
+Authorization: Bearer {{t1}}
+
+### 29. 重新登录，新 token 可以正常用 → 200
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "phone": "13800000001",
+  "password": "123456"
+}
+
+> {%
+    client.global.set("t2", response.body.data.token);
+%}
+
+### 30. 新 token 访问分类 → 200（证明拉黑只影响那一个 token）
+GET http://localhost:8080/api/category/list
+Authorization: Bearer {{t2}}

@@ -6,6 +6,7 @@ import com.onlineedu.dto.LoginResponse;
 import com.onlineedu.dto.RegisterRequest;
 import com.onlineedu.dto.SendCodeRequest;
 import com.onlineedu.service.SmsService;
+import com.onlineedu.service.TokenService;
 import com.onlineedu.service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
@@ -19,10 +20,12 @@ public class AuthController {
 
     private final SmsService smsService;
     private final UserService userService;
+    private final TokenService tokenService;
 
-    public AuthController(SmsService smsService,UserService userService) {
+    public AuthController(SmsService smsService,UserService userService,TokenService tokenService) {
         this.smsService = smsService;
         this.userService = userService;
+        this.tokenService = tokenService;
     }
 
     /**
@@ -50,5 +53,20 @@ public class AuthController {
     @PostMapping("/login")
     public Result<LoginResponse> login(@RequestBody @Valid LoginRequest request) {
         return Result.success(userService.login(request));
+    }
+
+    /**
+     * 退出登录
+     * 访问：POST http://localhost:8080/api/auth/logout
+     * 请求头：Authorization: Bearer 你的token
+     */
+    @PostMapping("/logout")
+    public Result<Void> logout(
+            @RequestHeader(value = "Authorization", required = false) String header) {
+        if (header != null && header.startsWith("Bearer ")) {
+            tokenService.logout(header.substring(7));
+        }
+        // 就算没带 token 也返回成功：反正你没登录，也就没什么可退的
+        return Result.success();
     }
 }
