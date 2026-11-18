@@ -107,3 +107,36 @@ Content-Type: application/json
   "phone": "",
   "password": ""
 }
+
+### 14. 登录（这条会自动把 token 存进变量）
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "phone": "13800000001",
+  "password": "123456"
+}
+
+> {%
+    client.global.set("token", response.body.data.token);
+%}
+
+### 15. 不带 token 访问用户列表 → 应该 401
+GET http://localhost:8080/api/user/list
+
+### 16. 带 token 访问用户列表 → 应该 200
+GET http://localhost:8080/api/user/list
+Authorization: Bearer {{token}}
+
+### 17. token 乱写 → 应该 401
+GET http://localhost:8080/api/user/list
+Authorization: Bearer abc.def.ghi
+
+### 18. 登录接口本身仍然可以访问（不用 token）→ 应该 200
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "phone": "13800000002",
+  "password": "123456"
+}
