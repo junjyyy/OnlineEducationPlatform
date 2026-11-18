@@ -1,5 +1,7 @@
 package com.onlineedu.service;
 
+import com.onlineedu.dto.LoginRequest;
+import com.onlineedu.dto.LoginResponse;
 import com.onlineedu.dto.RegisterRequest;
 import com.onlineedu.entity.User;
 
@@ -18,4 +20,10 @@ public interface UserService {
      * @param request 前端提交的注册参数（手机号、验证码、密码、昵称）
      */
     void register(RegisterRequest request);
+
+    /**
+     * 用户登录：查手机号 → 验密码 → 查状态 → 签发 token
+     * @return 登录结果（含 token）
+     */
+    LoginResponse login(LoginRequest request);
 }

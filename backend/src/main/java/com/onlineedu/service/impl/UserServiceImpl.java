@@ -2,11 +2,14 @@ package com.onlineedu.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.onlineedu.common.BusinessException;
+import com.onlineedu.dto.LoginRequest;
+import com.onlineedu.dto.LoginResponse;
 import com.onlineedu.dto.RegisterRequest;
 import com.onlineedu.entity.User;
 import com.onlineedu.mapper.UserMapper;
 import com.onlineedu.service.SmsService;
 import com.onlineedu.service.UserService;
+import com.onlineedu.util.JwtUtil;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -26,10 +29,12 @@ public class UserServiceImpl implements UserService {
 
     private final UserMapper userMapper;
     private final SmsService smsService;
+    private final JwtUtil jwtUtil;
 
-    public UserServiceImpl(UserMapper userMapper, SmsService smsService) {
+    public UserServiceImpl(UserMapper userMapper, SmsService smsService, JwtUtil jwtUtil) {
         this.userMapper = userMapper;
         this.smsService = smsService;
+        this.jwtUtil = jwtUtil;
     }
 
     @Override
@@ -72,6 +77,36 @@ public class UserServiceImpl implements UserService {
 
         // ⑤ 插入数据库（MyBatis-Plus 的 insert 方法）
         userMapper.insert(user);
+    }
+
+    @Override
+    public LoginResponse login(LoginRequest request) {
+        // ① 按手机号查用户
+        User user = userMapper.selectOne(
+                new LambdaQueryWrapper<User>().eq(User::getPhone, request.getPhone())
+        );
+
+        // ② 用户不存在，或者密码不对 —— 都返回同一句话！
+        //    为什么故意不区分？见下面解释
+        if (user == null || !passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+            throw new BusinessException("手机号或密码不正确");
+        }
+
+        // ③ 检查账号是否被禁用（status: 1 正常 / 0 禁用）
+        if (user.getStatus() == null || user.getStatus() != 1) {
+            throw new BusinessException("账号已被禁用，请联系管理员");
+        }
+
+        // ④ 签发令牌：把用户 id 和角色写进去
+        String token = jwtUtil.generateToken(user.getId(), user.getRole());
+
+        return new LoginResponse(
+                token,
+                user.getId(),
+                user.getNickname(),
+                user.getRole(),
+                user.getAvatar()
+        );
     }
 
     /**

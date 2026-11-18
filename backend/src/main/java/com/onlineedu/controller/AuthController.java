@@ -1,6 +1,8 @@
 package com.onlineedu.controller;
 
 import com.onlineedu.common.Result;
+import com.onlineedu.dto.LoginRequest;
+import com.onlineedu.dto.LoginResponse;
 import com.onlineedu.dto.RegisterRequest;
 import com.onlineedu.dto.SendCodeRequest;
 import com.onlineedu.service.SmsService;
@@ -38,5 +40,15 @@ public class AuthController {
     public Result<Void> register(@RequestBody @Valid RegisterRequest request) {
         userService.register(request);
         return Result.success();
+    }
+
+    /**
+     * 用户登录
+     * 访问：POST http://localhost:8080/api/auth/login
+     * 请求体：{ "phone": "13800000001", "password": "123456" }
+     */
+    @PostMapping("/login")
+    public Result<LoginResponse> login(@RequestBody @Valid LoginRequest request) {
+        return Result.success(userService.login(request));
     }
 }
