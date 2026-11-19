@@ -248,3 +248,12 @@ GET http://localhost:8080/api/course/list?categoryId=999
 
 ### 38. 空关键词（应等价于不过滤，返回 3 门）
 GET http://localhost:8080/api/course/list?keyword=
+
+### 39. 标题命中
+GET http://localhost:8080/api/course/list?keyword=Java
+
+### 40. 只出现在简介里的词：Pandas（标题没有）
+GET http://localhost:8080/api/course/list?keyword=Pandas
+
+### 41. 下架课程不应出现在列表
+GET http://localhost:8080/api/course/list?keyword=Vue

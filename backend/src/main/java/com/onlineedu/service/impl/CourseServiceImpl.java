@@ -26,7 +26,12 @@ public class CourseServiceImpl implements CourseService {
         wrapper.eq(categoryId != null, Course::getCategoryId, categoryId);
 
         // 3. 关键词：传了非空字符串才搜，模糊匹配标题
-        wrapper.like(StringUtils.hasText(keyword), Course::getTitle, keyword);
+        // 3. 关键词：标题 或 简介 命中都算，且必须整组用括号包住
+        //    不加 and(...) 括号的话，OR 会击穿前面的 status=1 条件（下架课程会漏出来）
+        wrapper.and(StringUtils.hasText(keyword),
+                w -> w.like(Course::getTitle, keyword)
+                        .or()
+                        .like(Course::getDescription, keyword));
 
         wrapper.orderByDesc(Course::getIsHot) // 热门排前面
                 .orderByDesc(Course::getCreateTime);//创建时间
