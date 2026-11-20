@@ -49,6 +49,12 @@
             <version>${mybatis-plus.version}</version>
         </dependency>
 
+        <dependency>
+            <groupId>com.baomidou</groupId>
+            <artifactId>mybatis-plus-jsqlparser</artifactId>
+            <version>${mybatis-plus.version}</version>
+        </dependency>
+
         <!-- ===== 4. MySQL 驱动：Java 与 MySQL 之间的"翻译官" ===== -->
         <dependency>
             <groupId>com.mysql</groupId>

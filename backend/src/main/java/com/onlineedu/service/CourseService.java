@@ -1,5 +1,6 @@
 package com.onlineedu.service;
 
+import com.onlineedu.dto.PageResult;
 import com.onlineedu.entity.Course;
 
 import java.util.List;
@@ -13,4 +14,14 @@ public interface CourseService {
      * @param keyword    搜索关键词，null 或空串表示不搜索
      */
     List<Course> listPublished(Long categoryId, String keyword);
+
+    /**
+     * 分页查询已上架课程
+     *
+     * @param current    页码，从 1 开始
+     * @param size       每页条数
+     * @param categoryId 分类 id，null 表示不筛选
+     * @param keyword    搜索关键词，null 或空串表示不搜索
+     */
+    PageResult<Course> pagePublished(long current, long size, Long categoryId, String keyword);
 }

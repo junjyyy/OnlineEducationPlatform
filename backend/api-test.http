@@ -257,3 +257,24 @@ GET http://localhost:8080/api/course/list?keyword=Pandas
 
 ### 41. 下架课程不应出现在列表
 GET http://localhost:8080/api/course/list?keyword=Vue
+
+### 43. 第 1 页，每页 10 条
+GET http://localhost:8080/api/course/page?current=1&size=10
+
+### 44. 第 2 页
+GET http://localhost:8080/api/course/page?current=2&size=10
+
+### 45. 第 3 页（最后一页，只有 3 条）
+GET http://localhost:8080/api/course/page?current=3&size=10
+
+### 46. 第 5 页（超出范围，records 应为空）
+GET http://localhost:8080/api/course/page?current=5&size=10
+
+### 47. 不传参数（应等价于 current=1&size=10）
+GET http://localhost:8080/api/course/page
+
+### 48. 脏参数：size=99999（应被压到 50）
+GET http://localhost:8080/api/course/page?current=1&size=99999
+
+### 49. 分页 + 分类筛选
+GET http://localhost:8080/api/course/page?current=1&size=10&categoryId=2
