@@ -278,3 +278,18 @@ GET http://localhost:8080/api/course/page?current=1&size=99999
 
 ### 49. 分页 + 分类筛选
 GET http://localhost:8080/api/course/page?current=1&size=10&categoryId=2
+
+### 50. 课程详情：id=1（原有的 Java 课）
+GET http://localhost:8080/api/course/detail/1
+
+### 51. 课程详情：id=10（造数据里的 Python 课）
+GET http://localhost:8080/api/course/detail/10
+
+### 52. 不存在的 id
+GET http://localhost:8080/api/course/detail/999
+
+### 53. 非法 id（负数）
+GET http://localhost:8080/api/course/detail/-1
+
+### 54. 不登录直接访问（验证游客可看）
+GET http://localhost:8080/api/course/detail/1

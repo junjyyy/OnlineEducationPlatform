@@ -1,14 +1,12 @@
 package com.onlineedu.controller;
 
 import com.onlineedu.common.Result;
+import com.onlineedu.dto.CourseDetailVO;
 import com.onlineedu.dto.PageResult;
 import com.onlineedu.entity.Course;
 import com.onlineedu.service.CourseService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -41,5 +39,11 @@ public class CourseController {
 
         return Result.success(
                 courseService.pagePublished(safeCurrent, safeSize, categoryId, keyword));
+    }
+
+    /** 课程详情（游客可看） */
+    @GetMapping("/detail/{id}")
+    public Result<CourseDetailVO> detail(@PathVariable Long id) {
+        return Result.success(courseService.detail(id));
     }
 }

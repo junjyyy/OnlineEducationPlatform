@@ -1,5 +1,6 @@
 package com.onlineedu.service;
 
+import com.onlineedu.dto.CourseDetailVO;
 import com.onlineedu.dto.PageResult;
 import com.onlineedu.entity.Course;
 
@@ -24,4 +25,7 @@ public interface CourseService {
      * @param keyword    搜索关键词，null 或空串表示不搜索
      */
     PageResult<Course> pagePublished(long current, long size, Long categoryId, String keyword);
+
+    /** 课程详情（含老师信息、分类名） */
+    CourseDetailVO detail(Long id);
 }

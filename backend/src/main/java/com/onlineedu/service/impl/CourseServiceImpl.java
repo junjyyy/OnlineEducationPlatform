@@ -2,6 +2,8 @@ package com.onlineedu.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.onlineedu.common.BusinessException;
+import com.onlineedu.dto.CourseDetailVO;
 import com.onlineedu.dto.PageResult;
 import com.onlineedu.entity.Course;
 import com.onlineedu.mapper.CourseMapper;
@@ -28,6 +30,23 @@ public class CourseServiceImpl implements CourseService {
         Page<Course> page = new Page<>(current, size);
         courseMapper.selectPage(page, buildWrapper(categoryId, keyword));
         return PageResult.of(page);
+    }
+
+    @Override
+    public CourseDetailVO detail(Long id) {
+        // id 可能是负数或 null，先挡掉
+        if (id == null || id <= 0) {
+            throw new BusinessException("课程不存在");
+        }
+
+        CourseDetailVO vo = courseMapper.selectDetailById(id);
+
+        // 查不到两种情况：id 不存在，或课程已下架（SQL 里的 status = 1 挡住了）
+        if (vo == null) {
+            throw new BusinessException("课程不存在或已下架");
+        }
+
+        return vo;
     }
 
     /**
