@@ -26,7 +26,8 @@ public class WebMvcConfig implements WebMvcConfigurer {
                 .excludePathPatterns(
                         "/api/auth/**",   // 发验证码、注册、登录
                         "/api/category/**", // 分类，游客可看
-                        "/api/course/**",   // 课程列表/详情，游客可看
+                        "/api/course/**",
+                        "/api/banner/**", // 课程列表/详情，游客可看
                         "/hello"
                 );
     }

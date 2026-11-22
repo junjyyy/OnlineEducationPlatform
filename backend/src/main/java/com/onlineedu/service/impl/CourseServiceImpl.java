@@ -49,6 +49,20 @@ public class CourseServiceImpl implements CourseService {
         return vo;
     }
 
+    @Override
+    public List<Course> listHot(int limit) {
+        // 用分页插件"只取第 1 页、每页 limit 条"，等价于 LIMIT limit
+        Page<Course> page = new Page<>(1, limit);
+
+        courseMapper.selectPage(page, new LambdaQueryWrapper<Course>()
+                .eq(Course::getStatus, 1)        // 只要已上架的
+                .eq(Course::getIsHot, 1)         // 只要标了热门的
+                .orderByDesc(Course::getCreateTime)
+                .orderByDesc(Course::getId));    // 兜底唯一键，防止同时间课程顺序抖动
+
+        return page.getRecords();
+    }
+
     /**
      * 构造查询条件：所有"查课程"的地方共用，改一处即可全局生效
      */

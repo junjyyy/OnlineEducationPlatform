@@ -46,4 +46,12 @@ public class CourseController {
     public Result<CourseDetailVO> detail(@PathVariable Long id) {
         return Result.success(courseService.detail(id));
     }
+
+    /** 首页热门推荐（游客可看） */
+    @GetMapping("/hot")
+    public Result<List<Course>> hot(@RequestParam(defaultValue = "6") Integer limit) {
+        // 首页推荐不该超过 20 条，也不该是负数或 0
+        int safeLimit = Math.min(Math.max(limit, 1), 20);
+        return Result.success(courseService.listHot(safeLimit));
+    }
 }

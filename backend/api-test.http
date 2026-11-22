@@ -293,3 +293,15 @@ GET http://localhost:8080/api/course/detail/-1
 
 ### 54. 不登录直接访问（验证游客可看）
 GET http://localhost:8080/api/course/detail/1
+
+### 55. Banner 列表（应只返回 3 条，第 4 条被 status=0 过滤掉）
+GET http://localhost:8080/api/banner/list
+
+### 56. 热门推荐默认 6 条（实际数量看你上面 SQL 的结果）
+GET http://localhost:8080/api/course/hot
+
+### 57. 热门推荐只要 1 条
+GET http://localhost:8080/api/course/hot?limit=1
+
+### 58. 脏参数 limit=99999（应被压到 20）
+GET http://localhost:8080/api/course/hot?limit=99999

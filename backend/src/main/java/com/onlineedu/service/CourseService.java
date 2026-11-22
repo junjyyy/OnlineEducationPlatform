@@ -28,4 +28,7 @@ public interface CourseService {
 
     /** 课程详情（含老师信息、分类名） */
     CourseDetailVO detail(Long id);
+
+    /** 首页热门课程（最多 limit 门） */
+    List<Course> listHot(int limit);
 }
