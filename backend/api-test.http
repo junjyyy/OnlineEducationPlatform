@@ -305,3 +305,56 @@ GET http://localhost:8080/api/course/hot?limit=1
 
 ### 58. 脏参数 limit=99999（应被压到 20）
 GET http://localhost:8080/api/course/hot?limit=99999
+
+### 59. 学生登录，拿 token（照你原来的写法）
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "phone": "13800000001",
+  "password": "123456"
+}
+> {% client.global.set("token", response.body.data.token); %}
+
+### 60. 下单：courseId=1（Java课，99.90）
+POST http://localhost:8080/api/order/create
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "courseId": 1
+}
+
+### 61. 不带 token 下单（必须 401）
+POST http://localhost:8080/api/order/create
+Content-Type: application/json
+
+{
+  "courseId": 1
+}
+
+### 62. 下单不存在的课程
+POST http://localhost:8080/api/order/create
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "courseId": 999
+}
+
+### 63. courseId 不传（触发 @NotNull）
+POST http://localhost:8080/api/order/create
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+}
+
+### 64. 再下一单 courseId=1（故意重复，这一步**预期会成功**）
+POST http://localhost:8080/api/order/create
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "courseId": 1
+}
