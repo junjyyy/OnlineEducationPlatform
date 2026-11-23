@@ -358,3 +358,31 @@ Authorization: Bearer {{token}}
 {
   "courseId": 1
 }
+
+### 65. 下单 Java 课（全新订单）
+POST http://localhost:8080/api/order/create
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{ "courseId": 1 }
+
+### 66. 立刻再下一次（同一门课，预期：返回刚才那条，orderNo 不变）
+POST http://localhost:8080/api/order/create
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{ "courseId": 1 }
+
+### 67. 已购买后再下单（预期：500 "您已购买过该课程"）
+POST http://localhost:8080/api/order/create
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{ "courseId": 1 }
+
+### 68. 取消后重新下单（预期：200，orderNo 变了，但 id 不变）
+POST http://localhost:8080/api/order/create
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{ "courseId": 1 }
