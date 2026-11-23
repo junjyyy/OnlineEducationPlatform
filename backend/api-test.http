@@ -386,3 +386,61 @@ Content-Type: application/json
 Authorization: Bearer {{token}}
 
 { "courseId": 1 }
+
+### 69. 学生登录
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{ "phone": "13800000001", "password": "123456" }
+> {% client.global.set("token", response.body.data.token); %}
+
+### 70. 支付自己的待支付订单（订单 id=1）
+POST http://localhost:8080/api/order/pay/3
+Authorization: Bearer {{token}}
+
+### 71. 再付一次（预期：500 "该订单已支付，无需重复支付"）
+POST http://localhost:8080/api/order/pay/3
+Authorization: Bearer {{token}}
+
+### 72. 支付不存在的订单
+POST http://localhost:8080/api/order/pay/999999
+Authorization: Bearer {{token}}
+
+### 73. 不登录支付（预期：401）
+POST http://localhost:8080/api/order/pay/1
+
+### 74. 王老师登录
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{ "phone": "13800000002", "password": "123456" }
+> {% client.global.set("teacherToken", response.body.data.token); %}
+
+### 75. 王老师尝试支付小明的订单（预期：500 "订单不存在"）
+POST http://localhost:8080/api/order/pay/3
+Authorization: Bearer {{teacherToken}}
+
+### 76. 学生登录
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{ "phone": "13800000001", "password": "123456" }
+> {% client.global.set("token", response.body.data.token); %}
+
+### 77. 我的课程
+GET http://localhost:8080/api/study/my-courses
+Authorization: Bearer {{token}}
+
+### 78. 不带 token（预期 401）
+GET http://localhost:8080/api/study/my-courses
+
+### 79. 王老师查看自己的课程（应为空数组，因为他没买过课）
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{ "phone": "13800000002", "password": "123456" }
+> {% client.global.set("teacherToken", response.body.data.token); %}
+
+###
+GET http://localhost:8080/api/study/my-courses
+Authorization: Bearer {{teacherToken}}

@@ -3,5 +3,6 @@
   <component name="DataSourcePerFileMappings">
     <file url="file://$APPLICATION_CONFIG_DIR$/consoles/db/485bb1bc-be8e-41b5-b832-e024cfe90895/console.sql" value="485bb1bc-be8e-41b5-b832-e024cfe90895" />
     <file url="file://$PROJECT_DIR$/backend/src/main/java/com/onlineedu/mapper/CourseMapper.java" value="485bb1bc-be8e-41b5-b832-e024cfe90895" />
+    <file url="file://$PROJECT_DIR$/backend/src/main/java/com/onlineedu/mapper/OrderMapper.java" value="485bb1bc-be8e-41b5-b832-e024cfe90895" />
   </component>
 </project>

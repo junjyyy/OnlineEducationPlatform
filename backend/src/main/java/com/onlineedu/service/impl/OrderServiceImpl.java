@@ -1,6 +1,7 @@
 package com.onlineedu.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.onlineedu.common.BusinessException;
 import com.onlineedu.entity.Course;
 import com.onlineedu.entity.Order;
@@ -97,5 +98,66 @@ public class OrderServiceImpl implements OrderService {
                 userId, order.getOrderNo(), course.getId(), order.getAmount());
 
         return order;
+    }
+
+    @Override
+    public Order pay(Long userId, Long orderId) {
+        // ① 防御性校验
+        if (userId == null) {
+            throw new BusinessException("请先登录");
+        }
+        if (orderId == null || orderId <= 0) {
+            throw new BusinessException("订单不存在");
+        }
+
+        // ② 订单必须存在
+        Order order = orderMapper.selectById(orderId);
+        if (order == null) {
+            throw new BusinessException("订单不存在");
+        }
+
+        // ③ 订单必须属于当前用户（防水平越权）
+        //    提示语故意与"不存在"一致，避免泄露订单是否存在
+        if (!order.getUserId().equals(userId)) {
+            log.warn("越权支付尝试：用户 {} 试图支付订单 {}（实际属于用户 {}）",
+                    userId, orderId, order.getUserId());
+            throw new BusinessException("订单不存在");
+        }
+
+        // ④ 只有"待支付"才能付
+        if (order.getStatus() == Order.STATUS_PAID) {
+            throw new BusinessException("该订单已支付，无需重复支付");
+        }
+        if (order.getStatus() != Order.STATUS_UNPAID) {
+            throw new BusinessException("订单状态异常，无法支付");
+        }
+
+        // ⑤ 条件更新：WHERE 里带上 status = 0
+        //    即使两个请求同时到达，数据库只会让其中一个更新成功
+        LocalDateTime now = LocalDateTime.now();
+        Order patch = new Order();
+        patch.setStatus(Order.STATUS_PAID);
+        patch.setPayType("MOCK");
+        // 模拟的第三方交易号：MOCK + 毫秒时间戳
+        patch.setTradeNo("MOCK" + System.currentTimeMillis());
+        patch.setPayTime(now);
+        patch.setUpdateTime(now);
+
+        int rows = orderMapper.update(patch, new LambdaUpdateWrapper<Order>()
+                .eq(Order::getId, orderId)
+                .eq(Order::getStatus, Order.STATUS_UNPAID));
+
+        if (rows == 0) {
+            // 走到这里说明：第②步查到是待支付，但更新时已经不是了
+            // 唯一可能：另一个请求在这一瞬间抢先支付了
+            log.warn("并发支付被拦截：订单 {} 状态已被其他请求修改", orderId);
+            throw new BusinessException("订单状态已变化，请刷新后重试");
+        }
+
+        // ⑥ 重新查一次，返回最新数据（patch 对象里只有改动过的字段，不能直接返回）
+        Order paid = orderMapper.selectById(orderId);
+        log.info("用户 {} 支付成功，订单号 {}，金额 {}，方式 MOCK",
+                userId, paid.getOrderNo(), paid.getAmount());
+        return paid;
     }
 }
