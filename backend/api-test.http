@@ -444,3 +444,36 @@ Content-Type: application/json
 ###
 GET http://localhost:8080/api/study/my-courses
 Authorization: Bearer {{teacherToken}}
+
+### 80. 学生登录（拿小明 token）
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{ "phone": "13800000001", "password": "123456" }
+> {% client.global.set("token", response.body.data.token); %}
+
+### 81. 小明看 课程1 的课时（买过，应成功）
+GET http://localhost:8080/api/study/course/1/videos
+Authorization: Bearer {{token}}
+
+### 82. 小明看 课程1 的资料（买过，应成功）
+GET http://localhost:8080/api/study/course/1/materials
+Authorization: Bearer {{token}}
+
+### 83. 小明看 课程2 的课时（没买过，应报错）
+GET http://localhost:8080/api/study/course/2/videos
+Authorization: Bearer {{token}}
+
+### 84. 不带 token 看课时（应 401）
+GET http://localhost:8080/api/study/course/1/videos
+
+### 85. 王老师看 课程2 的课时（他不是学生、也没买，应报错）
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{ "phone": "13800000002", "password": "123456" }
+> {% client.global.set("teacherToken", response.body.data.token); %}
+
+###
+GET http://localhost:8080/api/study/course/2/videos
+Authorization: Bearer {{teacherToken}}
