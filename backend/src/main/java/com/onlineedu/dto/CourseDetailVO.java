@@ -20,4 +20,7 @@ public class CourseDetailVO extends Course {
 
     /** 分类名称（来自 course_category 表 name） */
     private String categoryName;
+
+    /** 是否已下架（true 表示用户买过但课程已下架，前端该显示灰条提示） */
+    private boolean offShelf = false;
 }

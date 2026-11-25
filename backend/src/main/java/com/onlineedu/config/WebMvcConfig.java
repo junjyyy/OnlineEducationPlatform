@@ -1,6 +1,8 @@
 package com.onlineedu.config;
 
 import com.onlineedu.interceptor.JwtInterceptor;
+import com.onlineedu.interceptor.OptionalAuthInterceptor;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -9,13 +11,11 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
  * Web 配置：注册拦截器，指定"哪些接口要检查登录"
  */
 @Configuration
+@RequiredArgsConstructor
 public class WebMvcConfig implements WebMvcConfigurer {
 
     private final JwtInterceptor jwtInterceptor;
-
-    public WebMvcConfig(JwtInterceptor jwtInterceptor) {
-        this.jwtInterceptor = jwtInterceptor;
-    }
+    private final OptionalAuthInterceptor optionalAuthInterceptor;
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
@@ -30,5 +30,9 @@ public class WebMvcConfig implements WebMvcConfigurer {
                         "/api/banner/**", // 课程列表/详情，游客可看
                         "/hello"
                 );
+
+        //  可选认证（游客可看、登录更佳）
+        registry.addInterceptor(optionalAuthInterceptor)
+                .addPathPatterns("/api/course/**");
     }
 }

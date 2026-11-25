@@ -8,6 +8,7 @@ import com.onlineedu.dto.PageResult;
 import com.onlineedu.entity.Course;
 import com.onlineedu.mapper.CourseMapper;
 import com.onlineedu.service.CourseService;
+import com.onlineedu.service.PurchaseService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -19,6 +20,7 @@ import java.util.List;
 public class CourseServiceImpl implements CourseService {
 
     private final CourseMapper courseMapper;
+    private final PurchaseService purchaseService;
 
     @Override
     public List<Course> listPublished(Long categoryId, String keyword) {
@@ -33,7 +35,7 @@ public class CourseServiceImpl implements CourseService {
     }
 
     @Override
-    public CourseDetailVO detail(Long id) {
+    public CourseDetailVO detail(Long id, Long userId) {
         // id 可能是负数或 null，先挡掉
         if (id == null || id <= 0) {
             throw new BusinessException("课程不存在");
@@ -41,12 +43,23 @@ public class CourseServiceImpl implements CourseService {
 
         CourseDetailVO vo = courseMapper.selectDetailById(id);
 
-        // 查不到两种情况：id 不存在，或课程已下架（SQL 里的 status = 1 挡住了）
-        if (vo == null) {
-            throw new BusinessException("课程不存在或已下架");
+        // 正常规则查     只查上架的
+        if (vo != null) {
+            return vo;
         }
 
-        return vo;
+        // 第二步：上架的查不到 → 可能是下架了。只有"买过的人"才允许再查一次
+        if (userId != null && purchaseService.hasPurchased(userId, id)) {
+            CourseDetailVO offShelf = courseMapper.selectDetailByIdIgnoreStatus(id);
+            if (offShelf != null) {
+                offShelf.setOffShelf(true);   // 告诉前端：课是你的，但它下架了
+                return offShelf;
+            }
+        }
+
+        // 第三步：既没上架，也没买过（或根本不存在）→ 统一一个提示
+        throw new BusinessException("课程不存在或已下架");
+
     }
 
     @Override

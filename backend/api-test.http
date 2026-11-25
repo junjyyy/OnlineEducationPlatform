@@ -477,3 +477,31 @@ Content-Type: application/json
 ###
 GET http://localhost:8080/api/study/course/2/videos
 Authorization: Bearer {{teacherToken}}
+
+### 86. 小明下单 课程2
+POST http://localhost:8080/api/order/create
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "courseId": 2 }
+
+### 87. 支付 课程2 的订单（把上一步返回的 id 填进去）
+POST http://localhost:8080/api/order/pay/5
+Authorization: Bearer {{token}}
+
+### 88. 游客看 课程2 详情（已下架，应报错）
+GET http://localhost:8080/api/course/detail/2
+
+### 89. 小明看 课程2 详情（买过 + 下架，应成功且 offShelf=true）
+GET http://localhost:8080/api/course/detail/2
+Authorization: Bearer {{token}}
+
+### 90. 王老师看 课程2 详情（没买过，应报错）
+GET http://localhost:8080/api/course/detail/2
+Authorization: Bearer {{teacherToken}}
+
+### 91. 游客看 课程1 详情（上架中，应成功且 offShelf=false）
+GET http://localhost:8080/api/course/detail/1
+
+### 92. 游客看一个不存在的课程
+GET http://localhost:8080/api/course/detail/9999

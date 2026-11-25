@@ -27,7 +27,8 @@ public interface CourseService {
     PageResult<Course> pagePublished(long current, long size, Long categoryId, String keyword);
 
     /** 课程详情（含老师信息、分类名） */
-    CourseDetailVO detail(Long id);
+    /** 课程详情；userId 可为 null（游客） */
+    CourseDetailVO detail(Long id, Long userId);
 
     /** 首页热门课程（最多 limit 门） */
     List<Course> listHot(int limit);

@@ -1,9 +1,11 @@
 package com.onlineedu.controller;
 
 import com.onlineedu.common.Result;
+import com.onlineedu.common.UserContext;
 import com.onlineedu.dto.CourseDetailVO;
 import com.onlineedu.dto.PageResult;
 import com.onlineedu.entity.Course;
+import com.onlineedu.entity.User;
 import com.onlineedu.service.CourseService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
@@ -44,7 +46,9 @@ public class CourseController {
     /** 课程详情（游客可看） */
     @GetMapping("/detail/{id}")
     public Result<CourseDetailVO> detail(@PathVariable Long id) {
-        return Result.success(courseService.detail(id));
+        // /api/course/** 走的是 OptionalAuthInterceptor：
+        // 游客 → null；已登录 → 有值
+        return Result.success(courseService.detail(id, UserContext.getUserId()));
     }
 
     /** 首页热门推荐（游客可看） */
