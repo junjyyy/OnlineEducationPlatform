@@ -3,14 +3,14 @@ package com.onlineedu.controller;
 import com.onlineedu.common.Result;
 import com.onlineedu.common.UserContext;
 import com.onlineedu.dto.MyCourseVO;
+import com.onlineedu.dto.ReportProgressRequest;
+import com.onlineedu.dto.VideoProgressVO;
 import com.onlineedu.entity.CourseMaterial;
 import com.onlineedu.entity.CourseVideo;
 import com.onlineedu.service.StudyService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -38,5 +38,19 @@ public class StudyController {
     @GetMapping("/course/{courseId}/materials")
     public Result<List<CourseMaterial>> materials(@PathVariable Long courseId) {
         return Result.success(studyService.listMaterials(UserContext.getUserId(), courseId));
+    }
+
+    /** 查询整门课的学习进度（含每个课时的断点位置） */
+    @GetMapping("/course/{courseId}/progress")
+    public Result<List<VideoProgressVO>> progress(@PathVariable Long courseId) {
+        return Result.success(studyService.courseProgress(UserContext.getUserId(), courseId));
+    }
+
+    /** 上报某个课时的学习进度 */
+    @PostMapping("/course/{courseId}/progress")
+    public Result<Void> reportProgress(@PathVariable Long courseId,
+                                       @RequestBody @Valid ReportProgressRequest request) {
+        studyService.reportProgress(UserContext.getUserId(), courseId, request);
+        return Result.success();
     }
 }

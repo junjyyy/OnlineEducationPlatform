@@ -505,3 +505,113 @@ GET http://localhost:8080/api/course/detail/1
 
 ### 92. 游客看一个不存在的课程
 GET http://localhost:8080/api/course/detail/9999
+
+### 93. 小明上报：课程1 第1课时，看到 120 秒
+POST http://localhost:8080/api/study/course/1/progress
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "videoId": 1, "lastPosition": 120, "watchedSeconds": 120 }
+
+### 94. 小明上报：同一课时，看到 360 秒（正常前进）
+POST http://localhost:8080/api/study/course/1/progress
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "videoId": 1, "lastPosition": 360, "watchedSeconds": 360 }
+
+### 95. 小明回拖：同一课时，播到 60 秒（考验"进度不倒退"）
+POST http://localhost:8080/api/study/course/1/progress
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "videoId": 1, "lastPosition": 60, "watchedSeconds": 400 }
+
+### 96. 查整门课进度
+GET http://localhost:8080/api/study/course/1/progress
+Authorization: Bearer {{token}}
+
+### 97. 恶意上报：watchedSeconds 超大
+POST http://localhost:8080/api/study/course/1/progress
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "videoId": 1, "lastPosition": 999999, "watchedSeconds": 999999 }
+
+### 98. 越权：报课程2 的课时，但走课程1 的路径
+POST http://localhost:8080/api/study/course/1/progress
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "videoId": 9, "lastPosition": 10, "watchedSeconds": 10 }
+
+### 99. 没买课2的人报课程2 的进度
+POST http://localhost:8080/api/study/course/2/progress
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+
+{ "videoId": 9, "lastPosition": 10, "watchedSeconds": 10 }
+
+### ===== 前置：小明登录（学生）=====
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{ "phone": "13800000001", "password": "123456" }
+
+> {% client.global.set("stuToken", response.body.data.token); %}
+
+
+### ===== 前置：王老师登录（教师）=====
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{ "phone": "13800000002", "password": "123456" }
+
+> {% client.global.set("teaToken", response.body.data.token); %}
+
+
+### 100. 查整门课进度（小明，应 8 条）
+GET http://localhost:8080/api/study/course/1/progress
+Authorization: Bearer {{stuToken}}
+
+### 101. 上报：第1课时看到 120 秒
+POST http://localhost:8080/api/study/course/1/progress
+Authorization: Bearer {{stuToken}}
+Content-Type: application/json
+
+{ "videoId": 1, "lastPosition": 120, "watchedSeconds": 120 }
+
+### 102. 正常前进：看到 360 秒
+POST http://localhost:8080/api/study/course/1/progress
+Authorization: Bearer {{stuToken}}
+Content-Type: application/json
+
+{ "videoId": 1, "lastPosition": 360, "watchedSeconds": 360 }
+
+### 103. 回拖到 60 秒（progress 不倒退，lastPosition 变小）
+POST http://localhost:8080/api/study/course/1/progress
+Authorization: Bearer {{stuToken}}
+Content-Type: application/json
+
+{ "videoId": 1, "lastPosition": 60, "watchedSeconds": 400 }
+
+### 104. 恶意上报 999999（应被封顶到 720 / progress 100）
+POST http://localhost:8080/api/study/course/1/progress
+Authorization: Bearer {{stuToken}}
+Content-Type: application/json
+
+{ "videoId": 1, "lastPosition": 999999, "watchedSeconds": 999999 }
+
+### 105. 越权：拿课程2 的 videoId=9 走课程1 的路径（应 500 "课时不存在"）
+POST http://localhost:8080/api/study/course/1/progress
+Authorization: Bearer {{stuToken}}
+Content-Type: application/json
+
+{ "videoId": 9, "lastPosition": 10, "watchedSeconds": 10 }
+
+### 106. 王老师上报课程2（他没买，应 500 "您还没有购买这门课程"）
+POST http://localhost:8080/api/study/course/2/progress
+Authorization: Bearer {{teaToken}}
+Content-Type: application/json
+
+{ "videoId": 9, "lastPosition": 10, "watchedSeconds": 10 }
