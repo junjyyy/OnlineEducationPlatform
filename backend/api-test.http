@@ -615,3 +615,42 @@ Authorization: Bearer {{teaToken}}
 Content-Type: application/json
 
 { "videoId": 9, "lastPosition": 10, "watchedSeconds": 10 }
+
+### 107. 查我的资料（小明，手机号应脱敏）
+GET http://localhost:8080/api/profile/info
+Authorization: Bearer {{stuToken}}
+
+### 108. 不带 token 查资料（应 401）
+GET http://localhost:8080/api/profile/info
+
+### 109. 改昵称
+PUT http://localhost:8080/api/profile/info
+Authorization: Bearer {{stuToken}}
+Content-Type: application/json
+
+{ "nickname": "小明同学" }
+
+### 110. 昵称超长（21 个字，应 500 "昵称最多 20 个字"）
+PUT http://localhost:8080/api/profile/info
+Authorization: Bearer {{stuToken}}
+Content-Type: application/json
+
+{ "nickname": "一二三四五六七八九十一二三四五六七八九十一" }
+
+### 111. 改完昵称，token 依然能用（证明 token 里没存昵称）
+GET http://localhost:8080/api/study/my-courses
+Authorization: Bearer {{stuToken}}
+
+### 112. 试图塞 userId 改别人资料（应只改自己，userId 被忽略）
+PUT http://localhost:8080/api/profile/info
+Authorization: Bearer {{stuToken}}
+Content-Type: application/json
+
+{ "userId": 2, "nickname": "攻击者" }
+
+### 113. 全空请求体（应 500 "没有需要修改的内容"）
+PUT http://localhost:8080/api/profile/info
+Authorization: Bearer {{stuToken}}
+Content-Type: application/json
+
+{ }
