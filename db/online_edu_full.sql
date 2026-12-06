@@ -192,6 +192,14 @@ CREATE TABLE `course_video` (
 
 LOCK TABLES `course_video` WRITE;
 /*!40000 ALTER TABLE `course_video` DISABLE KEYS */;
+INSERT INTO `course_video` (`id`, `course_id`, `title`, `video_url`, `duration`, `sort`, `create_time`, `update_time`) VALUES
+(1, 1, '第1章 课程介绍与学习路线', '/videos/java/c01_long.mp4', 68, 1, '2026-01-01 09:00:00', '2026-01-01 09:00:00'),
+(2, 1, '第2章 面向对象编程基础', '/videos/java/c02_long.mp4', 64, 2, '2026-01-01 09:00:00', '2026-01-01 09:00:00'),
+(3, 1, '第3章 集合框架与 IO 流', '/videos/java/c03_long.mp4', 48, 3, '2026-01-01 09:00:00', '2026-01-01 09:00:00'),
+(4, 2, '第1章 数据分析入门概述', '/videos/python/c01_long.mp4', 46, 1, '2026-01-01 09:00:00', '2026-01-01 09:00:00'),
+(5, 2, '第2章 NumPy 与 Pandas 基础', '/videos/python/c02_long.mp4', 53, 2, '2026-01-01 09:00:00', '2026-01-01 09:00:00'),
+(6, 3, '第1章 Vue3 组件化开发概述', '/videos/vue/c01_long.mp4', 68, 1, '2026-01-01 09:00:00', '2026-01-01 09:00:00'),
+(7, 3, '第2章 路由与状态管理', '/videos/vue/c02_long.mp4', 57, 2, '2026-01-01 09:00:00', '2026-01-01 09:00:00');
 /*!40000 ALTER TABLE `course_video` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -255,6 +263,10 @@ CREATE TABLE `orders` (
 
 LOCK TABLES `orders` WRITE;
 /*!40000 ALTER TABLE `orders` DISABLE KEYS */;
+INSERT INTO `orders` (`id`, `order_no`, `user_id`, `course_id`, `amount`, `status`, `pay_type`, `trade_no`, `pay_time`, `create_time`, `update_time`) VALUES
+(1, 'DEMO20260101001', 1, 1, 99.90, 1, 'MOCK', 'MOCKDEMO0001', '2026-01-01 09:05:00', '2026-01-01 09:00:00', '2026-01-01 09:05:00'),
+(2, 'DEMO20260101002', 1, 2, 129.00, 1, 'MOCK', 'MOCKDEMO0002', '2026-01-01 09:06:00', '2026-01-01 09:00:00', '2026-01-01 09:06:00'),
+(3, 'DEMO20260101003', 1, 3, 0.00, 1, 'MOCK', 'MOCKDEMO0003', '2026-01-01 09:07:00', '2026-01-01 09:00:00', '2026-01-01 09:07:00');
 /*!40000 ALTER TABLE `orders` ENABLE KEYS */;
 UNLOCK TABLES;
 

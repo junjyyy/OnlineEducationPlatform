@@ -1,1 +1,4 @@
 /backend/target/
+
+# 本地临时目录（ffmpeg 二进制 / 中间产物 / 下载脚本），不纳入版本库
+/.local-tmp/

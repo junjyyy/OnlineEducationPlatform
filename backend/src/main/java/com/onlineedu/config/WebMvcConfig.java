@@ -5,6 +5,7 @@ import com.onlineedu.interceptor.OptionalAuthInterceptor;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
+import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
@@ -16,6 +17,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
 
     private final JwtInterceptor jwtInterceptor;
     private final OptionalAuthInterceptor optionalAuthInterceptor;
+    private final FileConfig fileConfig;
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
@@ -34,5 +36,14 @@ public class WebMvcConfig implements WebMvcConfigurer {
         //  可选认证（游客可看、登录更佳）
         registry.addInterceptor(optionalAuthInterceptor)
                 .addPathPatterns("/api/course/**");
+    }
+
+    /**
+     * 静态资源映射：让 http://localhost:8080/uploads/xxx.jpg 能找到磁盘上的文件
+     */
+    @Override
+    public void addResourceHandlers(ResourceHandlerRegistry registry) {
+        registry.addResourceHandler(fileConfig.getAccessPrefix() + "**")
+                .addResourceLocations("file:" + fileConfig.getUploadDir());
     }
 }

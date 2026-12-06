@@ -1,14 +1,17 @@
 package com.onlineedu.service.impl;
 
 import com.onlineedu.common.BusinessException;
+import com.onlineedu.config.FileConfig;
 import com.onlineedu.dto.UpdateProfileRequest;
 import com.onlineedu.dto.UserProfileVO;
 import com.onlineedu.entity.User;
 import com.onlineedu.mapper.UserMapper;
 import com.onlineedu.service.ProfileService;
+import com.onlineedu.util.FileUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
 
@@ -17,6 +20,7 @@ import java.time.LocalDateTime;
 public class ProfileServiceImpl implements ProfileService {
 
     private final UserMapper userMapper;
+    private final FileConfig fileConfig;
 
     @Override
     public UserProfileVO getProfile(Long userId) {
@@ -76,6 +80,26 @@ public class ProfileServiceImpl implements ProfileService {
         patch.setUpdateTime(LocalDateTime.now());
 
         userMapper.updateById(patch);
+    }
+
+    @Override
+    public String uploadAvatar(Long userId, MultipartFile file) {
+        if (userId == null) {
+            throw new BusinessException("请先登录");
+        }
+
+        // ① 存文件，拿到相对路径
+        String avatarUrl = FileUtil.saveImage(
+                file, "avatar", fileConfig.getUploadDir(), fileConfig.getAccessPrefix());
+
+        // ② 更新数据库（只改 avatar 这一个字段）
+        User patch = new User();
+        patch.setId(userId);
+        patch.setAvatar(avatarUrl);
+        patch.setUpdateTime(LocalDateTime.now());
+        userMapper.updateById(patch);
+
+        return avatarUrl;
     }
 
     /**

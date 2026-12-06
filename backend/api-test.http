@@ -653,4 +653,34 @@ PUT http://localhost:8080/api/profile/info
 Authorization: Bearer {{stuToken}}
 Content-Type: application/json
 
-{ }
+### 114. 上传头像（选一个小图，比如 100KB 的 jpg）
+POST http://localhost:8080/api/profile/avatar
+Authorization: Bearer {{stuToken}}
+Content-Type: multipart/form-data; boundary=WebAppBoundary
+
+--WebAppBoundary
+Content-Disposition: form-data; name="avatar"; filename="test.jpg"
+Content-Type: image/jpeg
+
+< ./test.jpg
+--WebAppBoundary--
+
+### 115. 上传非图片（比如一个 .txt，应 500 "只支持 jpg..."）
+POST http://localhost:8080/api/profile/avatar
+Authorization: Bearer {{stuToken}}
+Content-Type: multipart/form-data; boundary=WebAppBoundary
+
+--WebAppBoundary
+Content-Disposition: form-data; name="avatar"; filename="hack.txt"
+Content-Type: image/jpeg
+
+< ./hack.txt
+--WebAppBoundary--
+
+### 116. 查资料，确认 avatar 字段变成 /uploads/avatar/xxx.jpg
+GET http://localhost:8080/api/profile/info
+Authorization: Bearer {{stuToken}}
+
+### 117. 浏览器直接访问那个图片地址
+GET http://localhost:8080/uploads/avatar/1b1d92e5ee43431cad7660ac23aca107.jpg
+

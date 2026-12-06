@@ -36,6 +36,11 @@ spring:
       database: 0
       password: "123456"
 
+  servlet:
+    multipart:
+      max-file-size: 2MB        # 单个文件
+      max-request-size: 10MB    # 整个请求
+
 # ---------- MyBatis-Plus 配置 ----------
 mybatis-plus:
   configuration:
@@ -56,3 +61,11 @@ jwt:
   secret: online-education-platform-jwt-secret-key-2026-change-me
   # 令牌有效期（小时）
   expire-hours: 24
+
+# ---------- 文件上传配置 ----------
+file:
+  # 文件存到磁盘的哪个目录（Windows 下注意用正斜杠或双反斜杠）
+  upload-dir: D:/java/project/OnlineEducationPlatform/uploads/
+  # 访问文件时用的 URL 前缀
+  access-prefix: /uploads/
+

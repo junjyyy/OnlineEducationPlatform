@@ -8,6 +8,7 @@ import com.onlineedu.service.ProfileService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/profile")
@@ -27,5 +28,11 @@ public class ProfileController {
     public Result<Void> update(@RequestBody @Valid UpdateProfileRequest request) {
         profileService.updateProfile(UserContext.getUserId(), request);
         return Result.success();
+    }
+
+    /** 上传头像（multipart/form-data，字段名 avatar） */
+    @PostMapping("/avatar")
+    public Result<String> uploadAvatar(@RequestParam("avatar") MultipartFile file) {
+        return Result.success(profileService.uploadAvatar(UserContext.getUserId(), file));
     }
 }
