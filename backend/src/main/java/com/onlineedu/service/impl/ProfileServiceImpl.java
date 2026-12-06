@@ -2,6 +2,7 @@ package com.onlineedu.service.impl;
 
 import com.onlineedu.common.BusinessException;
 import com.onlineedu.config.FileConfig;
+import com.onlineedu.dto.ChangePasswordRequest;
 import com.onlineedu.dto.UpdateProfileRequest;
 import com.onlineedu.dto.UserProfileVO;
 import com.onlineedu.entity.User;
@@ -9,6 +10,8 @@ import com.onlineedu.mapper.UserMapper;
 import com.onlineedu.service.ProfileService;
 import com.onlineedu.util.FileUtil;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
@@ -21,6 +24,8 @@ public class ProfileServiceImpl implements ProfileService {
 
     private final UserMapper userMapper;
     private final FileConfig fileConfig;
+    /** 密码加密器：把明文密码变成不可逆的 BCrypt 密文 */
+    private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     @Override
     public UserProfileVO getProfile(Long userId) {
@@ -100,6 +105,35 @@ public class ProfileServiceImpl implements ProfileService {
         userMapper.updateById(patch);
 
         return avatarUrl;
+    }
+
+    @Override
+    public void changePassword(Long userId, ChangePasswordRequest request) {
+        if (userId == null) {
+            throw new BusinessException("请先登录");
+        }
+        User user = userMapper.selectById(userId);
+        if (user == null) {
+            throw new BusinessException("用户不存在");
+        }
+
+        // ① 原密码必须对
+        //    这一关防的是"别人拿到你的 token 就能改你的密码"
+        if (!passwordEncoder.matches(request.getOldPassword(), user.getPassword())) {
+            throw new BusinessException("原密码不正确");
+        }
+
+        // ② 新密码不能和老的重复
+        if (passwordEncoder.matches(request.getNewPassword(), user.getPassword())) {
+            throw new BusinessException("新密码不能与原密码相同");
+        }
+
+        // ③ 只改 password + updateTime（同样用"残缺对象"）
+        User patch = new User();
+        patch.setId(userId);
+        patch.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        patch.setUpdateTime(LocalDateTime.now());
+        userMapper.updateById(patch);
     }
 
     /**

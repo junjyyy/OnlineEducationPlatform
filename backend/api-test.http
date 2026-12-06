@@ -684,3 +684,61 @@ Authorization: Bearer {{stuToken}}
 ### 117. 浏览器直接访问那个图片地址
 GET http://localhost:8080/uploads/avatar/1b1d92e5ee43431cad7660ac23aca107.jpg
 
+### 118. 原密码错（应 500 "原密码不正确"）
+PUT http://localhost:8080/api/profile/password
+Authorization: Bearer {{stuToken}}
+Content-Type: application/json
+
+{ "oldPassword": "wrongpass", "newPassword": "abc123456" }
+
+### 119. 新密码和原密码相同（应 500 "新密码不能与原密码相同"）
+PUT http://localhost:8080/api/profile/password
+Authorization: Bearer {{stuToken}}
+Content-Type: application/json
+
+{ "oldPassword": "123456", "newPassword": "123456" }
+
+### 120. 新密码太短（应 500 "新密码长度必须是 6-20 位"）
+PUT http://localhost:8080/api/profile/password
+Authorization: Bearer {{stuToken}}
+Content-Type: application/json
+
+{ "oldPassword": "123456", "newPassword": "abc" }
+
+### 121. 正确改密码（应 200）
+PUT http://localhost:8080/api/profile/password
+Authorization: Bearer {{stuToken}}
+Content-Type: application/json
+
+{ "oldPassword": "123456", "newPassword": "newpass123" }
+
+### 122. ★ 立刻用旧 token 访问（应 401 "登录已失效，请重新登录"）
+GET http://localhost:8080/api/profile/info
+Authorization: Bearer {{stuToken}}
+
+### 123. 用旧密码登录（应 500 "手机号或密码不正确"）
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{ "phone": "13800000001", "password": "123456" }
+
+### 124. 用新密码登录（应 200）
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{ "phone": "13800000001", "password": "newpass123" }
+
+### 125. 改回来（把密码恢复成 123456，否则后面所有小明的测试都会登录失败）
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{ "phone": "13800000001", "password": "newpass123" }
+
+> {% client.global.set("stuToken", response.body.data.token); %}
+
+###
+PUT http://localhost:8080/api/profile/password
+Authorization: Bearer {{stuToken}}
+Content-Type: application/json
+
+{ "oldPassword": "newpass123", "newPassword": "123456" }
