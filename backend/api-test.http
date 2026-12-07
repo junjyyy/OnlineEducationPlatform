@@ -742,3 +742,38 @@ Authorization: Bearer {{stuToken}}
 Content-Type: application/json
 
 { "oldPassword": "newpass123", "newPassword": "123456" }
+
+### 126. 小张登录（学生，还没申请过）
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{ "phone": "13900001111", "password": "123456" }
+
+> {% client.global.set("zhangToken", response.body.data.token); %}
+
+### 127. 小张提交教师申请（应 200）
+POST http://localhost:8080/api/teacher/apply
+Authorization: Bearer {{zhangToken}}
+Content-Type: application/json
+
+{ "realName": "张三", "certificate": "/uploads/avatar/cert.jpg", "description": "5年Java开发经验，主讲Java基础" }
+
+### 128. 小张再提交一次（应 500 "您已提交过申请，请等待审核"）
+POST http://localhost:8080/api/teacher/apply
+Authorization: Bearer {{zhangToken}}
+Content-Type: application/json
+
+{ "realName": "张三", "description": "重复提交测试" }
+
+### 129. 王老师提交申请（他已是 TEACHER，应 500 "您已是教师身份，无需申请"）
+POST http://localhost:8080/api/teacher/apply
+Authorization: Bearer {{teaToken}}
+Content-Type: application/json
+
+{ "realName": "王老师" }
+
+### 130. 不带 token（应 401）
+POST http://localhost:8080/api/teacher/apply
+Content-Type: application/json
+
+{ "realName": "张三" }
