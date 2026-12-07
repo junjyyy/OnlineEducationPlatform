@@ -777,3 +777,14 @@ POST http://localhost:8080/api/teacher/apply
 Content-Type: application/json
 
 { "realName": "张三" }
+
+### 132. 小张查我的申请状态（应 200，status=0，realName=张三，auditRemark=null）
+GET http://localhost:8080/api/teacher/my-apply
+Authorization: Bearer {{zhangToken}}
+
+### 133. 王老师查我的申请状态（他从没申请过，应 200 且 data=null）
+GET http://localhost:8080/api/teacher/my-apply
+Authorization: Bearer {{teaToken}}
+
+### 134. 不带 token（应 401）
+GET http://localhost:8080/api/teacher/my-apply

@@ -80,4 +80,14 @@ public class TeacherServiceImpl implements TeacherService {
         patch.setUpdateTime(now);
         teacherApplyMapper.updateById(patch);
     }
+
+    @Override
+    public TeacherApply myApply(Long userId) {
+        if (userId == null) {
+            throw new BusinessException("请先登录");
+        }
+        return teacherApplyMapper.selectOne(
+                new LambdaQueryWrapper<TeacherApply>()
+                        .eq(TeacherApply::getUserId, userId));
+    }
 }
