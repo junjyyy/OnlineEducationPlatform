@@ -32,4 +32,12 @@ public interface CourseService {
 
     /** 首页热门课程（最多 limit 门） */
     List<Course> listHot(int limit);
+
+    /**
+     * 分页查询某个老师的课程（老师看自己全部状态的课程）
+     *
+     * @param teacherId 老师 id（从登录态取，不信任前端）
+     * @param status    课程状态，null 表示看全部
+     */
+    PageResult<Course> pageMyCourses(long current, long size, Long teacherId, Integer status);
 }

@@ -76,6 +76,19 @@ public class CourseServiceImpl implements CourseService {
         return page.getRecords();
     }
 
+    @Override
+    public PageResult<Course> pageMyCourses(long current, long size, Long teacherId, Integer status) {
+        LambdaQueryWrapper<Course> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(Course::getTeacherId, teacherId);       // 只查这一个老师的
+        wrapper.eq(status != null, Course::getStatus, status); // 传了状态才筛，不传看全部
+        wrapper.orderByDesc(Course::getCreateTime)
+                .orderByDesc(Course::getId);               // 兜底唯一键
+
+        Page<Course> page = new Page<>(current, size);
+        courseMapper.selectPage(page, wrapper);
+        return PageResult.of(page);
+    }
+
     /**
      * 构造查询条件：所有"查课程"的地方共用，改一处即可全局生效
      */

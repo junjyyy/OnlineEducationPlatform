@@ -1,9 +1,13 @@
 package com.onlineedu.controller;
 
+import com.onlineedu.annotation.RequireRole;
 import com.onlineedu.common.Result;
 import com.onlineedu.common.UserContext;
+import com.onlineedu.dto.PageResult;
 import com.onlineedu.dto.TeacherApplyRequest;
+import com.onlineedu.entity.Course;
 import com.onlineedu.entity.TeacherApply;
+import com.onlineedu.service.CourseService;
 import com.onlineedu.service.TeacherService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -15,6 +19,7 @@ import org.springframework.web.bind.annotation.*;
 public class TeacherController {
 
     private final TeacherService teacherService;
+    private final CourseService courseService;
 
     /**
      * 提交教师身份申请
@@ -32,5 +37,20 @@ public class TeacherController {
     @GetMapping("/my-apply")
     public Result<TeacherApply> myApply() {
         return Result.success(teacherService.myApply(UserContext.getUserId()));
+    }
+
+    @RequireRole("TEACHER")
+    @GetMapping("/my-courses")
+    public Result<PageResult<Course>> myCourses(
+            @RequestParam(defaultValue = "1") long current,
+            @RequestParam(defaultValue = "10") long size,
+            @RequestParam(required = false) Integer status) {
+
+        long safeCurrent = Math.max(current, 1);
+        long safeSize = Math.min(Math.max(size, 1), 50);
+
+        Long teacherId = UserContext.getUserId();   // ★ 从登录态拿，不从前端拿
+        return Result.success(
+                courseService.pageMyCourses(safeCurrent, safeSize, teacherId, status));
     }
 }

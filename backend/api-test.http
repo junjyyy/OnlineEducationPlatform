@@ -788,3 +788,34 @@ Authorization: Bearer {{teaToken}}
 
 ### 134. 不带 token（应 401）
 GET http://localhost:8080/api/teacher/my-apply
+
+### 135. 王老师登录（拿 teaToken，若失效先重跑这条）
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{ "phone": "13800000002", "password": "123456" }
+
+> {% client.global.set("teaToken", response.body.data.token); %}
+
+### 136. 王老师查自己的课程（不传 status，应 200，total=23，records 10 条，pages=3）
+GET http://localhost:8080/api/teacher/my-courses
+Authorization: Bearer {{teaToken}}
+
+### 137. 只看已上架 status=1（应 200，total=23）
+GET http://localhost:8080/api/teacher/my-courses?status=1
+Authorization: Bearer {{teaToken}}
+
+### 138. 只看待审核 status=0（应 200，total=0，records=[]）
+GET http://localhost:8080/api/teacher/my-courses?status=0
+Authorization: Bearer {{teaToken}}
+
+### 139. 翻页 current=2（应 200，records 10 条，current=2）
+GET http://localhost:8080/api/teacher/my-courses?current=2&size=10
+Authorization: Bearer {{teaToken}}
+
+### 140. 学生小张访问（应 403，角色不够）
+GET http://localhost:8080/api/teacher/my-courses
+Authorization: Bearer {{zhangToken}}
+
+### 141. 不带 token（应 401）
+GET http://localhost:8080/api/teacher/my-courses
