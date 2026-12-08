@@ -819,3 +819,70 @@ Authorization: Bearer {{zhangToken}}
 
 ### 141. 不带 token（应 401）
 GET http://localhost:8080/api/teacher/my-courses
+
+### 142. 王老师登录（若 teaToken 失效重跑这条）
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{ "phone": "13800000002", "password": "123456" }
+
+> {% client.global.set("teaToken", response.body.data.token); %}
+
+### 143. 王老师创建课程（应 200，返回新课程，status=0，teacherId=2）
+POST http://localhost:8080/api/teacher/course
+Authorization: Bearer {{teaToken}}
+Content-Type: application/json
+
+{ "categoryId": 1, "title": "Java 并发编程实战", "price": 129.00, "description": "从线程池到 AQS，讲透并发" }
+
+### 144. 王老师查待审核课程（应 200，total=1，就是刚才那门）
+GET http://localhost:8080/api/teacher/my-courses?status=0
+Authorization: Bearer {{teaToken}}
+
+### 145. 王老师查已上架课程（应 200，total=23，不含新课——因为新课还没审核）
+GET http://localhost:8080/api/teacher/my-courses?status=1
+Authorization: Bearer {{teaToken}}
+
+### 146. 游客看课程列表（应 200，仍不含新课）
+GET http://localhost:8080/api/course/list
+
+### 147. 学生小张创建课程（应 403）
+POST http://localhost:8080/api/teacher/course
+Authorization: Bearer {{zhangToken}}
+Content-Type: application/json
+
+{ "categoryId": 1, "title": "学生偷偷发课", "price": 0 }
+
+### 148. 不带 token 创建（应 401）
+POST http://localhost:8080/api/teacher/course
+Content-Type: application/json
+
+{ "categoryId": 1, "title": "游客发课", "price": 0 }
+
+### 149. 标题为空（应 500 "课程标题不能为空"）
+POST http://localhost:8080/api/teacher/course
+Authorization: Bearer {{teaToken}}
+Content-Type: application/json
+
+{ "categoryId": 1, "title": "", "price": 99 }
+
+### 150. 分类不存在（应 500 "课程分类不存在"）
+POST http://localhost:8080/api/teacher/course
+Authorization: Bearer {{teaToken}}
+Content-Type: application/json
+
+{ "categoryId": 999, "title": "野课程", "price": 99 }
+
+### 151. 价格传负数（应 500 "价格不能为负数"）
+POST http://localhost:8080/api/teacher/course
+Authorization: Bearer {{teaToken}}
+Content-Type: application/json
+
+{ "categoryId": 1, "title": "负数课", "price": -10 }
+
+### 152. 硬塞 status=1 想绕过审核（应 200，但返回的 status 仍为 0）
+POST http://localhost:8080/api/teacher/course
+Authorization: Bearer {{teaToken}}
+Content-Type: application/json
+
+{ "categoryId": 1, "title": "我想直接上架", "price": 50, "status": 1, "isHot": 1, "teacherId": 1 }

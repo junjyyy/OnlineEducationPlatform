@@ -3,6 +3,7 @@ package com.onlineedu.controller;
 import com.onlineedu.annotation.RequireRole;
 import com.onlineedu.common.Result;
 import com.onlineedu.common.UserContext;
+import com.onlineedu.dto.CourseCreateRequest;
 import com.onlineedu.dto.PageResult;
 import com.onlineedu.dto.TeacherApplyRequest;
 import com.onlineedu.entity.Course;
@@ -52,5 +53,11 @@ public class TeacherController {
         Long teacherId = UserContext.getUserId();   // ★ 从登录态拿，不从前端拿
         return Result.success(
                 courseService.pageMyCourses(safeCurrent, safeSize, teacherId, status));
+    }
+
+    @RequireRole("TEACHER")
+    @PostMapping("/course")
+    public Result<Course> createCourse(@RequestBody @Valid CourseCreateRequest request) {
+        return Result.success(courseService.createCourse(UserContext.getUserId(), request));
     }
 }

@@ -1,5 +1,6 @@
 package com.onlineedu.service;
 
+import com.onlineedu.dto.CourseCreateRequest;
 import com.onlineedu.dto.CourseDetailVO;
 import com.onlineedu.dto.PageResult;
 import com.onlineedu.entity.Course;
@@ -40,4 +41,7 @@ public interface CourseService {
      * @param status    课程状态，null 表示看全部
      */
     PageResult<Course> pageMyCourses(long current, long size, Long teacherId, Integer status);
+
+    /** 老师创建课程（创建后状态固定为 0 待审核） */
+    Course createCourse(Long teacherId, CourseCreateRequest request);
 }

@@ -3,9 +3,12 @@ package com.onlineedu.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.onlineedu.common.BusinessException;
+import com.onlineedu.dto.CourseCreateRequest;
 import com.onlineedu.dto.CourseDetailVO;
 import com.onlineedu.dto.PageResult;
 import com.onlineedu.entity.Course;
+import com.onlineedu.entity.CourseCategory;
+import com.onlineedu.mapper.CourseCategoryMapper;
 import com.onlineedu.mapper.CourseMapper;
 import com.onlineedu.service.CourseService;
 import com.onlineedu.service.PurchaseService;
@@ -13,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -21,6 +25,7 @@ public class CourseServiceImpl implements CourseService {
 
     private final CourseMapper courseMapper;
     private final PurchaseService purchaseService;
+    private final CourseCategoryMapper courseCategoryMapper;
 
     @Override
     public List<Course> listPublished(Long categoryId, String keyword) {
@@ -87,6 +92,34 @@ public class CourseServiceImpl implements CourseService {
         Page<Course> page = new Page<>(current, size);
         courseMapper.selectPage(page, wrapper);
         return PageResult.of(page);
+    }
+
+    @Override
+    public Course createCourse(Long teacherId, CourseCreateRequest request) {
+
+        // ① 分类必须真实存在，否则会插出一条"野课程"（表上没外键，MySQL 不拦）
+        CourseCategory category = courseCategoryMapper.selectById(request.getCategoryId());
+        if (category == null) {
+            throw new BusinessException("课程分类不存在");
+        }
+
+        // ② 组装课程对象
+        Course course = new Course();
+        course.setTeacherId(teacherId);            // ★ 从登录态取，前端传不进来
+        course.setCategoryId(request.getCategoryId());
+        course.setTitle(request.getTitle().trim());
+        course.setCover(request.getCover());
+        course.setPrice(request.getPrice());
+        course.setDescription(request.getDescription());
+        course.setStatus(0);                       // ★ 一律待审核，老师无权自己上架
+        course.setIsHot(0);                        // ★ 热门只能管理员标
+
+        LocalDateTime now = LocalDateTime.now();
+        course.setCreateTime(now);
+        course.setUpdateTime(now);
+
+        courseMapper.insert(course);
+        return course;                             // 返回带 id 的课程，前端好跳详情
     }
 
     /**
