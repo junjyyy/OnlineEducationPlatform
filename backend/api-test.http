@@ -886,3 +886,77 @@ Authorization: Bearer {{teaToken}}
 Content-Type: application/json
 
 { "categoryId": 1, "title": "我想直接上架", "price": 50, "status": 1, "isHot": 1, "teacherId": 1 }
+
+### 153. 王老师登录（teaToken 失效就重跑）
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{ "phone": "13800000002", "password": "123456" }
+
+> {% client.global.set("teaToken", response.body.data.token); %}
+
+### 154. 改自己的待审核课 id=25（改标题+价格，应 200，status 仍为 0）
+PUT http://localhost:8080/api/teacher/course/25
+Authorization: Bearer {{teaToken}}
+Content-Type: application/json
+
+{ "title": "Java 并发编程实战（修订版）", "price": 139.00 }
+
+### 155. 查待审核列表（应 200，total=2，里面能看到"修订版"）
+GET http://localhost:8080/api/teacher/my-courses?status=0
+Authorization: Bearer {{teaToken}}
+
+### 156. 改自己的已上架课 id=5（应 200，但 status 退回 0）
+PUT http://localhost:8080/api/teacher/course/5
+Authorization: Bearer {{teaToken}}
+Content-Type: application/json
+
+{ "price": 199.00 }
+
+### 157. 查已上架列表（应 200，total=21，比之前少 1）
+GET http://localhost:8080/api/teacher/my-courses?status=1
+Authorization: Bearer {{teaToken}}
+
+### 158. 改不存在的课程 id=999（应 500 "课程不存在"）
+PUT http://localhost:8080/api/teacher/course/999
+Authorization: Bearer {{teaToken}}
+Content-Type: application/json
+
+{ "title": "幽灵课程" }
+
+### 159. 改成不存在的分类（应 500 "课程分类不存在"）
+PUT http://localhost:8080/api/teacher/course/25
+Authorization: Bearer {{teaToken}}
+Content-Type: application/json
+
+{ "categoryId": 999 }
+
+### 160. 不带 token（应 401）
+PUT http://localhost:8080/api/teacher/course/25
+Content-Type: application/json
+
+{ "title": "游客改课" }
+
+### 161. 学生小张来改（应 403，被角色拦住）
+PUT http://localhost:8080/api/teacher/course/25
+Authorization: Bearer {{zhangToken}}
+Content-Type: application/json
+
+{ "title": "学生改别人的课" }
+
+### 162. ★ 小张重新登录（必须重新登录！）
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{ "phone": "13900001111", "password": "123456" }
+
+> {% client.global.set("zhangTeaToken", response.body.data.token); %}
+
+### 163. ★ 小张（已变教师）去改王老师的课 id=25（应 500 "无权操作该课程"）
+PUT http://localhost:8080/api/teacher/course/25
+Authorization: Bearer {{zhangTeaToken}}
+Content-Type: application/json
+
+{ "title": "我抢了他的课" }
+
+### 164. 恢复小张身份后，再跑这条 SQL 把 id=5 的上架状态改回来

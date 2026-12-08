@@ -4,6 +4,7 @@ import com.onlineedu.annotation.RequireRole;
 import com.onlineedu.common.Result;
 import com.onlineedu.common.UserContext;
 import com.onlineedu.dto.CourseCreateRequest;
+import com.onlineedu.dto.CourseUpdateRequest;
 import com.onlineedu.dto.PageResult;
 import com.onlineedu.dto.TeacherApplyRequest;
 import com.onlineedu.entity.Course;
@@ -59,5 +60,13 @@ public class TeacherController {
     @PostMapping("/course")
     public Result<Course> createCourse(@RequestBody @Valid CourseCreateRequest request) {
         return Result.success(courseService.createCourse(UserContext.getUserId(), request));
+    }
+
+    @RequireRole("TEACHER")
+    @PutMapping("/course/{id}")
+    public Result<Course> updateCourse(@PathVariable Long id,
+                                       @RequestBody @Valid CourseUpdateRequest request) {
+        return Result.success(
+                courseService.updateCourse(UserContext.getUserId(), id, request));
     }
 }

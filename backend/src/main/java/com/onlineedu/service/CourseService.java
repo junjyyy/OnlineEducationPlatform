@@ -2,6 +2,7 @@ package com.onlineedu.service;
 
 import com.onlineedu.dto.CourseCreateRequest;
 import com.onlineedu.dto.CourseDetailVO;
+import com.onlineedu.dto.CourseUpdateRequest;
 import com.onlineedu.dto.PageResult;
 import com.onlineedu.entity.Course;
 
@@ -44,4 +45,7 @@ public interface CourseService {
 
     /** 老师创建课程（创建后状态固定为 0 待审核） */
     Course createCourse(Long teacherId, CourseCreateRequest request);
+
+    /** 老师修改自己的课程（会校验归属；已上架课程修改后退回待审核） */
+    Course updateCourse(Long teacherId, Long courseId, CourseUpdateRequest request);
 }

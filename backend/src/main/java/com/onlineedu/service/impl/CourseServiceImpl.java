@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.onlineedu.common.BusinessException;
 import com.onlineedu.dto.CourseCreateRequest;
 import com.onlineedu.dto.CourseDetailVO;
+import com.onlineedu.dto.CourseUpdateRequest;
 import com.onlineedu.dto.PageResult;
 import com.onlineedu.entity.Course;
 import com.onlineedu.entity.CourseCategory;
@@ -120,6 +121,49 @@ public class CourseServiceImpl implements CourseService {
 
         courseMapper.insert(course);
         return course;                             // 返回带 id 的课程，前端好跳详情
+    }
+
+    @Override
+    public Course updateCourse(Long teacherId, Long courseId, CourseUpdateRequest request) {
+
+        // ① 先查：课程必须存在
+        Course existing = courseMapper.selectById(courseId);
+        if (existing == null) {
+            throw new BusinessException("课程不存在");
+        }
+
+        // ② 再比对归属：只能改自己的课（防水平越权）
+        if (!existing.getTeacherId().equals(teacherId)) {
+            throw new BusinessException("无权操作该课程");
+        }
+
+        // ③ 改分类时，分类必须真实存在（表上没外键，得自己查）
+        if (request.getCategoryId() != null) {
+            CourseCategory category = courseCategoryMapper.selectById(request.getCategoryId());
+            if (category == null) {
+                throw new BusinessException("课程分类不存在");
+            }
+        }
+
+        // ④ 组装补丁对象：只放允许改的字段
+        Course patch = new Course();
+        patch.setId(courseId);
+        patch.setCategoryId(request.getCategoryId());   // null 则不改
+        patch.setTitle(request.getTitle());
+        patch.setCover(request.getCover());
+        patch.setPrice(request.getPrice());
+        patch.setDescription(request.getDescription());
+
+        // ⑤ 状态规则：已上架的课内容一变，退回待审核
+        if (existing.getStatus() != null && existing.getStatus() == 1) {
+            patch.setStatus(0);
+        }
+
+        patch.setUpdateTime(LocalDateTime.now());
+        courseMapper.updateById(patch);
+
+        // ⑥ 返回改完的最新数据
+        return courseMapper.selectById(courseId);
     }
 
     /**
