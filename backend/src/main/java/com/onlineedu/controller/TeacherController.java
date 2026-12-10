@@ -3,17 +3,18 @@ package com.onlineedu.controller;
 import com.onlineedu.annotation.RequireRole;
 import com.onlineedu.common.Result;
 import com.onlineedu.common.UserContext;
-import com.onlineedu.dto.CourseCreateRequest;
-import com.onlineedu.dto.CourseUpdateRequest;
-import com.onlineedu.dto.PageResult;
-import com.onlineedu.dto.TeacherApplyRequest;
+import com.onlineedu.dto.*;
 import com.onlineedu.entity.Course;
+import com.onlineedu.entity.CourseVideo;
 import com.onlineedu.entity.TeacherApply;
 import com.onlineedu.service.CourseService;
 import com.onlineedu.service.TeacherService;
+import com.onlineedu.service.TeacherVideoService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/teacher")
@@ -22,6 +23,7 @@ public class TeacherController {
 
     private final TeacherService teacherService;
     private final CourseService courseService;
+    private final TeacherVideoService teacherVideoService;
 
     /**
      * 提交教师身份申请
@@ -81,6 +83,36 @@ public class TeacherController {
     @DeleteMapping("/course/{id}")
     public Result<Void> deleteCourse(@PathVariable Long id) {
         courseService.deleteCourse(UserContext.getUserId(), id);
+        return Result.success();
+    }
+
+    @RequireRole("TEACHER")
+    @GetMapping("/course/{courseId}/videos")
+    public Result<List<CourseVideo>> listVideos(@PathVariable Long courseId) {
+        return Result.success(
+                teacherVideoService.listVideos(UserContext.getUserId(), courseId));
+    }
+
+    @RequireRole("TEACHER")
+    @PostMapping("/course/{courseId}/videos")
+    public Result<CourseVideo> addVideo(@PathVariable Long courseId,
+                                        @RequestBody @Valid CourseVideoRequest request) {
+        return Result.success(
+                teacherVideoService.addVideo(UserContext.getUserId(), courseId, request));
+    }
+
+    @RequireRole("TEACHER")
+    @PutMapping("/videos/{id}")
+    public Result<CourseVideo> updateVideo(@PathVariable Long id,
+                                           @RequestBody @Valid CourseVideoRequest request) {
+        return Result.success(
+                teacherVideoService.updateVideo(UserContext.getUserId(), id, request));
+    }
+
+    @RequireRole("TEACHER")
+    @DeleteMapping("/videos/{id}")
+    public Result<Void> deleteVideo(@PathVariable Long id) {
+        teacherVideoService.deleteVideo(UserContext.getUserId(), id);
         return Result.success();
     }
 }

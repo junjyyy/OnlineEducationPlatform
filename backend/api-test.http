@@ -1053,8 +1053,8 @@ Authorization: Bearer {{teaToken}}
 DELETE http://localhost:8080/api/teacher/course/1
 Authorization: Bearer {{teaToken}}
 
-### 184. ★ 删除没人买的 id=3（应 500，因为小明也买过它）
-DELETE http://localhost:8080/api/teacher/course/3
+### 184. ★ 删 id=2（已下架，但仍有订单，应 500 同一句）
+DELETE http://localhost:8080/api/teacher/course/2
 Authorization: Bearer {{teaToken}}
 
 ### 185. 不带 token（应 401）
@@ -1073,3 +1073,107 @@ SELECT LAST_INSERT_ID();   -- 假设得到 27
 ### 188. 王老师删它（应 500 "无权操作该课程"）
 DELETE http://localhost:8080/api/teacher/course/28
 Authorization: Bearer {{teaToken}}
+
+### 190. 查课程 1 的全部课时（应 200，4 条：id 1/2/3/8）
+GET http://localhost:8080/api/teacher/course/1/videos
+Authorization: Bearer {{teaToken}}
+
+### 191. 查课程 25 的课时（应 200，data 是空数组 []）
+GET http://localhost:8080/api/teacher/course/25/videos
+Authorization: Bearer {{teaToken}}
+
+### 192. 不带 token（应 401）
+GET http://localhost:8080/api/teacher/course/1/videos
+
+### 193. 学生小张来查（应 403）
+GET http://localhost:8080/api/teacher/course/1/videos
+Authorization: Bearer {{zhangToken}}
+
+### 194. 给课程 25 加第一节（不传 sort，应 200，sort 自动=1）
+POST http://localhost:8080/api/teacher/course/25/videos
+Authorization: Bearer {{teaToken}}
+Content-Type: application/json
+
+{
+  "title": "第1章 线程基础",
+  "videoUrl": "/videos/java/c01_long.mp4",
+  "duration": 720
+}
+
+> {% client.global.set("v1", response.body.data.id); %}
+
+### 195. 再加一节（应 200，sort 自动=2）
+POST http://localhost:8080/api/teacher/course/25/videos
+Authorization: Bearer {{teaToken}}
+Content-Type: application/json
+
+{
+  "title": "第2章 synchronized 原理",
+  "videoUrl": "/videos/java/c02_long.mp4",
+  "duration": 960
+}
+
+> {% client.global.set("v2", response.body.data.id); %}
+
+### 196. 不传 title（应 500 "课时名称不能为空"）
+POST http://localhost:8080/api/teacher/course/25/videos
+Authorization: Bearer {{teaToken}}
+Content-Type: application/json
+
+{ "videoUrl": "/videos/java/c01_long.mp4", "duration": 720 }
+
+### 197. duration=0（应 500 "视频时长至少 1 秒"）
+POST http://localhost:8080/api/teacher/course/25/videos
+Authorization: Bearer {{teaToken}}
+Content-Type: application/json
+
+{ "title": "时长错误", "videoUrl": "/videos/java/c01_long.mp4", "duration": 0 }
+
+### 198. 改第一节标题（应 200，title 变、sort 不变）
+PUT http://localhost:8080/api/teacher/videos/{{v1}}
+Authorization: Bearer {{teaToken}}
+Content-Type: application/json
+
+{
+  "title": "第1章 线程基础（重修版）",
+  "videoUrl": "/videos/java/c01_long.mp4",
+  "duration": 720
+}
+
+### 199. 删第二节（应 200）
+DELETE http://localhost:8080/api/teacher/videos/{{v2}}
+Authorization: Bearer {{teaToken}}
+
+### 200. 再查课程 25（应 200，只剩 1 条）
+GET http://localhost:8080/api/teacher/course/25/videos
+Authorization: Bearer {{teaToken}}
+
+### 201. 删不存在的课时（应 500 "课时不存在"）
+DELETE http://localhost:8080/api/teacher/videos/99999
+Authorization: Bearer {{teaToken}}
+
+### 202. 王老师改别人的课时（把 15 换成上面真实 id，应 500 "无权操作该课时"）
+PUT http://localhost:8080/api/teacher/videos/17
+Authorization: Bearer {{teaToken}}
+Content-Type: application/json
+
+{
+  "title": "我要改别人的课",
+  "videoUrl": "/videos/java/c01_long.mp4",
+  "duration": 720
+}
+
+### 203. 王老师删别人的课时（换 15，应 500 同一句）
+DELETE http://localhost:8080/api/teacher/videos/17
+Authorization: Bearer {{teaToken}}
+
+### 204. 给这门已上架的课加课时（把 30 换成真实 id，应 200）
+POST http://localhost:8080/api/teacher/course/30/videos
+Authorization: Bearer {{teaToken}}
+Content-Type: application/json
+
+{
+  "title": "第1章 内容",
+  "videoUrl": "/videos/java/c01_long.mp4",
+  "duration": 720
+}
