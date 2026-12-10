@@ -48,4 +48,7 @@ public interface CourseService {
 
     /** 老师修改自己的课程（会校验归属；已上架课程修改后退回待审核） */
     Course updateCourse(Long teacherId, Long courseId, CourseUpdateRequest request);
+
+    /** 老师下架自己的课程（只允许从"已上架"下架；不能自己上架） */
+    Course offShelfCourse(Long teacherId, Long courseId);
 }

@@ -166,6 +166,38 @@ public class CourseServiceImpl implements CourseService {
         return courseMapper.selectById(courseId);
     }
 
+    @Override
+    public Course offShelfCourse(Long teacherId, Long courseId) {
+
+        // ① 课程必须存在
+        Course existing = courseMapper.selectById(courseId);
+        if (existing == null) {
+            throw new BusinessException("课程不存在");
+        }
+
+        // ② 只能下架自己的课（防水平越权）
+        if (!existing.getTeacherId().equals(teacherId)) {
+            throw new BusinessException("无权操作该课程");
+        }
+
+        // ③ 状态机校验：只有"已上架"才能下架
+        if (existing.getStatus() == null || existing.getStatus() == 0) {
+            throw new BusinessException("待审核的课程还未上架，无需下架");
+        }
+        if (existing.getStatus() == 2) {
+            throw new BusinessException("该课程已是下架状态");
+        }
+
+        // ④ 只改 status 和 update_time，其它字段一律不动
+        Course patch = new Course();
+        patch.setId(courseId);
+        patch.setStatus(2);
+        patch.setUpdateTime(LocalDateTime.now());
+        courseMapper.updateById(patch);
+
+        return courseMapper.selectById(courseId);
+    }
+
     /**
      * 构造查询条件：所有"查课程"的地方共用，改一处即可全局生效
      */

@@ -69,4 +69,11 @@ public class TeacherController {
         return Result.success(
                 courseService.updateCourse(UserContext.getUserId(), id, request));
     }
+
+    @RequireRole("TEACHER")
+    @PutMapping("/course/{id}/off-shelf")
+    public Result<Course> offShelfCourse(@PathVariable Long id) {
+        return Result.success(
+                courseService.offShelfCourse(UserContext.getUserId(), id));
+    }
 }
