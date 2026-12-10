@@ -7,14 +7,13 @@ import com.onlineedu.dto.CourseCreateRequest;
 import com.onlineedu.dto.CourseDetailVO;
 import com.onlineedu.dto.CourseUpdateRequest;
 import com.onlineedu.dto.PageResult;
-import com.onlineedu.entity.Course;
-import com.onlineedu.entity.CourseCategory;
-import com.onlineedu.mapper.CourseCategoryMapper;
-import com.onlineedu.mapper.CourseMapper;
+import com.onlineedu.entity.*;
+import com.onlineedu.mapper.*;
 import com.onlineedu.service.CourseService;
 import com.onlineedu.service.PurchaseService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
@@ -27,6 +26,10 @@ public class CourseServiceImpl implements CourseService {
     private final CourseMapper courseMapper;
     private final PurchaseService purchaseService;
     private final CourseCategoryMapper courseCategoryMapper;
+    private final OrderMapper orderMapper;
+    private final CourseVideoMapper courseVideoMapper;
+    private final CourseMaterialMapper courseMaterialMapper;
+    private final StudyRecordMapper studyRecordMapper;
 
     @Override
     public List<Course> listPublished(Long categoryId, String keyword) {
@@ -196,6 +199,45 @@ public class CourseServiceImpl implements CourseService {
         courseMapper.updateById(patch);
 
         return courseMapper.selectById(courseId);
+    }
+
+    @Override
+    @Transactional
+    public void deleteCourse(Long teacherId, Long courseId) {
+
+        // ① 课程必须存在
+        Course existing = courseMapper.selectById(courseId);
+        if (existing == null) {
+            throw new BusinessException("课程不存在");
+        }
+
+        // ② 只能删自己的课
+        if (!existing.getTeacherId().equals(teacherId)) {
+            throw new BusinessException("无权操作该课程");
+        }
+
+        // ③ 有订单记录的课，一律不许物理删除（账不能消失）
+        Long orderCount = orderMapper.selectCount(
+                new LambdaQueryWrapper<Order>()
+                        .eq(Order::getCourseId, courseId)
+        );
+        if (orderCount != null && orderCount > 0) {
+            throw new BusinessException("该课程已有订单记录，只能下架，不能删除");
+        }
+
+        // ④ 先清子表，再删主表（顺序不能反：反了以后就找不到自己删过哪些了）
+        courseVideoMapper.delete(
+                new LambdaQueryWrapper<CourseVideo>()
+                        .eq(CourseVideo::getCourseId, courseId));
+        courseMaterialMapper.delete(
+                new LambdaQueryWrapper<CourseMaterial>()
+                        .eq(CourseMaterial::getCourseId, courseId));
+        studyRecordMapper.delete(
+                new LambdaQueryWrapper<StudyRecord>()
+                        .eq(StudyRecord::getCourseId, courseId));
+
+        // ⑤ 最后删课程本身
+        courseMapper.deleteById(courseId);
     }
 
     /**

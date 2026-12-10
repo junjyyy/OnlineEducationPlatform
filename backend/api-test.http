@@ -1013,3 +1013,63 @@ Authorization: Bearer {{stuToken}}
 
 ### 177. 游客看 id=1 详情（应 500 "课程不存在或已下架"）
 GET http://localhost:8080/api/course/detail/1
+
+### 178. 王老师登录
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{ "phone": "13800000002", "password": "123456" }
+
+> {% client.global.set("teaToken", response.body.data.token); %}
+
+### 179. 新建一门"干净的"课（用来删）
+POST http://localhost:8080/api/teacher/course
+Authorization: Bearer {{teaToken}}
+Content-Type: application/json
+
+{
+  "categoryId": 1,
+  "title": "待删除测试课程",
+  "price": 1.00,
+  "cover": "",
+  "description": "这门课马上就要被删掉"
+}
+
+> {% client.global.set("delId", response.body.data.id); %}
+
+### 180. 删除它（应 200）
+DELETE http://localhost:8080/api/teacher/course/{{delId}}
+Authorization: Bearer {{teaToken}}
+
+### 181. 再删一次（应 500 "课程不存在"）
+DELETE http://localhost:8080/api/teacher/course/{{delId}}
+Authorization: Bearer {{teaToken}}
+
+### 182. 查待审核列表（应 200，total=2，只剩 id=25、26）
+GET http://localhost:8080/api/teacher/my-courses?status=0
+Authorization: Bearer {{teaToken}}
+
+### 183. ★ 删除小明买过的 id=1（应 500 "该课程已有订单记录，只能下架，不能删除"）
+DELETE http://localhost:8080/api/teacher/course/1
+Authorization: Bearer {{teaToken}}
+
+### 184. ★ 删除没人买的 id=3（应 500，因为小明也买过它）
+DELETE http://localhost:8080/api/teacher/course/3
+Authorization: Bearer {{teaToken}}
+
+### 185. 不带 token（应 401）
+DELETE http://localhost:8080/api/teacher/course/2
+
+### 186. 学生小张（应 403）
+DELETE http://localhost:8080/api/teacher/course/2
+Authorization: Bearer {{zhangToken}}
+
+### 187. 用 SQL 造一门别人的课
+-- 在数据库里执行：
+INSERT INTO course (teacher_id, category_id, title, price, status)
+VALUES (99, 1, '别人的课程-测试删除用', 9.90, 0);
+SELECT LAST_INSERT_ID();   -- 假设得到 27
+
+### 188. 王老师删它（应 500 "无权操作该课程"）
+DELETE http://localhost:8080/api/teacher/course/28
+Authorization: Bearer {{teaToken}}

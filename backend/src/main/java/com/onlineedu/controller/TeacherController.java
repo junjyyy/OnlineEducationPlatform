@@ -76,4 +76,11 @@ public class TeacherController {
         return Result.success(
                 courseService.offShelfCourse(UserContext.getUserId(), id));
     }
+
+    @RequireRole("TEACHER")
+    @DeleteMapping("/course/{id}")
+    public Result<Void> deleteCourse(@PathVariable Long id) {
+        courseService.deleteCourse(UserContext.getUserId(), id);
+        return Result.success();
+    }
 }

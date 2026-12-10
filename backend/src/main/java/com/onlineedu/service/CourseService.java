@@ -51,4 +51,7 @@ public interface CourseService {
 
     /** 老师下架自己的课程（只允许从"已上架"下架；不能自己上架） */
     Course offShelfCourse(Long teacherId, Long courseId);
+
+    /** 老师删除自己的课程（只能删没有任何订单的课；有订单的只能下架） */
+    void deleteCourse(Long teacherId, Long courseId);
 }
