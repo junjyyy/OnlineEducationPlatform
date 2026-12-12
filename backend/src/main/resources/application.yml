@@ -7,6 +7,11 @@
 server:
   # 项目运行的端口号：浏览器访问 http://localhost:8080
   port: 8080
+  tomcat:
+    # ★ 请求体超过上限时，Tomcat 默认只"吞"2MB 就把连接断掉，
+    #   浏览器会看到 "连接被重置"，而不是我们写的提示语。
+    #   调大它，让客户端把剩余数据发完，才能收到那行 JSON 提示。
+    max-swallow-size: 210MB
 
 spring:
   application:
@@ -38,8 +43,8 @@ spring:
 
   servlet:
     multipart:
-      max-file-size: 2MB        # 单个文件
-      max-request-size: 10MB    # 整个请求
+      max-file-size: 200MB      # 单个文件（视频最大就按这个卡）
+      max-request-size: 210MB   # 整个请求（略大于单文件，留点余量给表单字段）
 
 # ---------- MyBatis-Plus 配置 ----------
 mybatis-plus:

@@ -2,6 +2,7 @@ package com.onlineedu.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.onlineedu.common.BusinessException;
+import com.onlineedu.config.FileConfig;
 import com.onlineedu.dto.CourseVideoRequest;
 import com.onlineedu.entity.Course;
 import com.onlineedu.entity.CourseVideo;
@@ -10,9 +11,11 @@ import com.onlineedu.mapper.CourseMapper;
 import com.onlineedu.mapper.CourseVideoMapper;
 import com.onlineedu.mapper.StudyRecordMapper;
 import com.onlineedu.service.TeacherVideoService;
+import com.onlineedu.util.FileUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -24,6 +27,7 @@ public class TeacherVideoServiceImpl implements TeacherVideoService {
     private final CourseMapper courseMapper;
     private final CourseVideoMapper courseVideoMapper;
     private final StudyRecordMapper studyRecordMapper;
+    private final FileConfig fileConfig;
 
     @Override
     public List<CourseVideo> listVideos(Long teacherId, Long courseId) {
@@ -99,6 +103,17 @@ public class TeacherVideoServiceImpl implements TeacherVideoService {
 
         // ③ 再删课时本身
         courseVideoMapper.deleteById(videoId);
+    }
+
+    @Override
+    public String uploadVideo(Long teacherId, Long courseId, MultipartFile file) {
+        // ① 归属校验：只能往自己的课里传文件
+        requireOwnedCourse(teacherId, courseId);
+
+        // ② 存盘，返回 /uploads/video/xxxx.mp4
+        // ★ 这里没有 @Transactional：只写磁盘、不写数据库，不需要事务
+        return FileUtil.saveVideo(file, "video",
+                fileConfig.getUploadDir(), fileConfig.getAccessPrefix());
     }
 
     /** 查最大 sort 再 +1；没课时就从 1 开始 */

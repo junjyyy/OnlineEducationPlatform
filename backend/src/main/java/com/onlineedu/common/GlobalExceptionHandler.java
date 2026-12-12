@@ -4,6 +4,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 /**
  * 全局异常处理器 —— 整个项目里任何地方抛出的异常，都会被这里"接住"
@@ -29,6 +31,20 @@ public class GlobalExceptionHandler {
         }
         log.warn("参数校验失败：{}", message);
         return Result.error(message);
+    }
+
+    /** 文件超过框架上限（max-file-size）——不处理的话会走到兜底，返回"服务器繁忙"，看不出是文件太大 */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public Result<Void> handleMaxUploadSize(MaxUploadSizeExceededException e) {
+        log.warn("上传文件超出框架限制：{}", e.getMessage());
+        return Result.error("文件太大，单个文件不能超过 200MB");
+    }
+
+    /** 表单里没有 file 字段（前端字段名写错了） */
+    @ExceptionHandler(MissingServletRequestPartException.class)
+    public Result<Void> handleMissingPart(MissingServletRequestPartException e) {
+        log.warn("缺少上传部件：{}", e.getRequestPartName());
+        return Result.error("请选择要上传的文件（表单字段名要写成 file）");
     }
 
     /** ② 兜底：处理其它所有没预料到的异常 */

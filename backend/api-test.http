@@ -1177,3 +1177,119 @@ Content-Type: application/json
   "videoUrl": "/videos/java/c01_long.mp4",
   "duration": 720
 }
+
+### 205. 王老师登录
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{ "phone": "13800000002", "password": "123456" }
+
+> {% client.global.set("teaToken", response.body.data.token); %}
+
+### 206. 学生小张登录
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{ "phone": "13900001111", "password": "123456" }
+
+> {% client.global.set("zhangToken", response.body.data.token); %}
+
+### 207. 上传 4.8MB 视频到课程 25（应 200，data 形如 /uploads/video/xxxx.mp4）
+POST http://localhost:8080/api/teacher/course/25/video-file
+Authorization: Bearer {{teaToken}}
+Content-Type: multipart/form-data; boundary=WebAppBoundary
+
+--WebAppBoundary
+Content-Disposition: form-data; name="file"; filename="c01_long.mp4"
+Content-Type: video/mp4
+
+< D:/java/project/OnlineEducationPlatform/backend/src/main/resources/static/videos/java/c01_long.mp4
+--WebAppBoundary--
+
+> {% client.global.set("vidUrl", response.body.data); %}
+
+### 208. 传 jpg 冒充视频（应 500 "不支持 .jpg 格式，视频只支持 mp4、webm、ogg"）
+POST http://localhost:8080/api/teacher/course/25/video-file
+Authorization: Bearer {{teaToken}}
+Content-Type: multipart/form-data; boundary=WebAppBoundary
+
+--WebAppBoundary
+Content-Disposition: form-data; name="file"; filename="test.jpg"
+Content-Type: video/mp4
+
+< D:/java/project/OnlineEducationPlatform/backend/test.jpg
+--WebAppBoundary--
+
+### 209. 不带 token（应 401）
+POST http://localhost:8080/api/teacher/course/25/video-file
+Content-Type: multipart/form-data; boundary=WebAppBoundary
+
+--WebAppBoundary
+Content-Disposition: form-data; name="file"; filename="c01_long.mp4"
+Content-Type: video/mp4
+
+< D:/java/project/OnlineEducationPlatform/backend/src/main/resources/static/videos/java/c01_long.mp4
+--WebAppBoundary--
+
+### 210. 学生小张来传（应 403）
+POST http://localhost:8080/api/teacher/course/25/video-file
+Authorization: Bearer {{zhangToken}}
+Content-Type: multipart/form-data; boundary=WebAppBoundary
+
+--WebAppBoundary
+Content-Disposition: form-data; name="file"; filename="c01_long.mp4"
+Content-Type: video/mp4
+
+< D:/java/project/OnlineEducationPlatform/backend/src/main/resources/static/videos/java/c01_long.mp4
+--WebAppBoundary--
+
+### 211. 表单字段名写错成 f2（应 500 "请选择要上传的文件（表单字段名要写成 file）"）
+POST http://localhost:8080/api/teacher/course/25/video-file
+Authorization: Bearer {{teaToken}}
+Content-Type: multipart/form-data; boundary=WebAppBoundary
+
+--WebAppBoundary
+Content-Disposition: form-data; name="f2"; filename="c01_long.mp4"
+Content-Type: video/mp4
+
+< D:/java/project/OnlineEducationPlatform/backend/src/main/resources/static/videos/java/c01_long.mp4
+--WebAppBoundary--
+
+### 212. 王老师往别人的课里传视频（应 500 "无权操作该课程"）
+POST http://localhost:8080/api/teacher/course/31/video-file
+Authorization: Bearer {{teaToken}}
+Content-Type: multipart/form-data; boundary=WebAppBoundary
+
+--WebAppBoundary
+Content-Disposition: form-data; name="file"; filename="c01_long.mp4"
+Content-Type: video/mp4
+
+< D:/java/project/OnlineEducationPlatform/backend/src/main/resources/static/videos/java/c01_long.mp4
+--WebAppBoundary--
+
+### 213. 拿 25MB 的 zip 传头像（应 500 "图片不能超过 2MB"，不是"文件太大"）
+POST http://localhost:8080/api/profile/avatar
+Authorization: Bearer {{teaToken}}
+Content-Type: multipart/form-data; boundary=WebAppBoundary
+
+--WebAppBoundary
+Content-Disposition: form-data; name="avatar"; filename="big.zip"
+Content-Type: application/zip
+
+< D:/java/project/OnlineEducationPlatform/.local-tmp/test-files/大文件25MB.zip
+--WebAppBoundary--
+
+### 214. 用 207 返回的 URL 加一节真实课时（应 200）
+POST http://localhost:8080/api/teacher/course/25/videos
+Authorization: Bearer {{teaToken}}
+Content-Type: application/json
+
+{
+  "title": "第2章 真实上传的视频",
+  "videoUrl": "{{vidUrl}}",
+  "duration": 600
+}
+
+### 215. 查课程 25 的课时（应 200，2 条）
+GET http://localhost:8080/api/teacher/course/25/videos
+Authorization: Bearer {{teaToken}}

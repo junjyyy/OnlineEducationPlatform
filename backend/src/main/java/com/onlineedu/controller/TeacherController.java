@@ -12,7 +12,9 @@ import com.onlineedu.service.TeacherService;
 import com.onlineedu.service.TeacherVideoService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -114,5 +116,14 @@ public class TeacherController {
     public Result<Void> deleteVideo(@PathVariable Long id) {
         teacherVideoService.deleteVideo(UserContext.getUserId(), id);
         return Result.success();
+    }
+
+    @RequireRole("TEACHER")
+    @PostMapping(value = "/course/{courseId}/video-file",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Result<String> uploadVideoFile(@PathVariable Long courseId,
+                                          @RequestParam("file") MultipartFile file) {
+        return Result.success(
+                teacherVideoService.uploadVideo(UserContext.getUserId(), courseId, file));
     }
 }
