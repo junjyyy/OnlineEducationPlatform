@@ -4,10 +4,7 @@ import com.onlineedu.annotation.RequireRole;
 import com.onlineedu.common.Result;
 import com.onlineedu.common.UserContext;
 import com.onlineedu.dto.*;
-import com.onlineedu.entity.Course;
-import com.onlineedu.entity.CourseMaterial;
-import com.onlineedu.entity.CourseVideo;
-import com.onlineedu.entity.TeacherApply;
+import com.onlineedu.entity.*;
 import com.onlineedu.service.*;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -160,5 +157,15 @@ public class TeacherController {
     public Result<List<ClassStudentVO>> listStudents(@PathVariable Long courseId) {
         return Result.success(
                 teacherStudentService.listClassStudents(UserContext.getUserId(), courseId));
+    }
+
+    /** 录入/修改某个学生的成绩（同一学生重复提交会覆盖，不会新增第二条） */
+    @RequireRole("TEACHER")
+    @PutMapping("/course/{courseId}/students/{studentId}/grade")
+    public Result<CourseGrade> gradeStudent(@PathVariable Long courseId,
+                                            @PathVariable Long studentId,
+                                            @RequestBody @Valid GradeRequest request) {
+        return Result.success(teacherStudentService.gradeStudent(
+                UserContext.getUserId(), courseId, studentId, request));
     }
 }

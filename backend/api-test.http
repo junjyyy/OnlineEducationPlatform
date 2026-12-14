@@ -1459,3 +1459,90 @@ Authorization: Bearer {{stuToken}}
 ### 241. 查课程2的学生：没学过也脱敏，其他字段不变
 GET http://localhost:8080/api/teacher/course/2/students
 Authorization: Bearer {{teaToken}}
+
+### 242. ⭐ 给课程1的小明录入成绩（应 200，score=88.5，comment=第一次评语）
+PUT http://localhost:8080/api/teacher/course/1/students/1/grade
+Authorization: Bearer {{teaToken}}
+Content-Type: application/json
+
+{
+  "score": 88.5,
+  "comment": "课堂表现积极，作业完成度高"
+}
+
+### 243. ⭐ 查班级学生名单：应出现 score=88.5、comment 和 gradeTime
+GET http://localhost:8080/api/teacher/course/1/students
+Authorization: Bearer {{teaToken}}
+
+### 244. ⭐ 再录一次：改成 95 分、换一句评语（应 200）
+PUT http://localhost:8080/api/teacher/course/1/students/1/grade
+Authorization: Bearer {{teaToken}}
+Content-Type: application/json
+
+{
+  "score": 95,
+  "comment": "期末项目完成优秀"
+}
+
+### 245. 分数 101（应 500 "成绩不能超过 100 分"）
+PUT http://localhost:8080/api/teacher/course/1/students/1/grade
+Authorization: Bearer {{teaToken}}
+Content-Type: application/json
+
+{
+  "score": 101
+}
+
+### 246. 分数 -1（应 500 "成绩不能低于 0 分"）
+PUT http://localhost:8080/api/teacher/course/1/students/1/grade
+Authorization: Bearer {{teaToken}}
+Content-Type: application/json
+
+{
+  "score": -1
+}
+
+### 247. 分数 null（应 500 "成绩不能为空"）
+PUT http://localhost:8080/api/teacher/course/1/students/1/grade
+Authorization: Bearer {{teaToken}}
+Content-Type: application/json
+
+{
+  "comment": "只给评语不给分数"
+}
+
+### 248. 给小张（user 4，没买课程1）打分（应 500 "该学生没有购买这门课程"）
+PUT http://localhost:8080/api/teacher/course/1/students/4/grade
+Authorization: Bearer {{teaToken}}
+Content-Type: application/json
+
+{
+  "score": 80
+}
+
+### 249. 给不存在的人打分（应 500 "该学生没有购买这门课程"）
+PUT http://localhost:8080/api/teacher/course/1/students/99999/grade
+Authorization: Bearer {{teaToken}}
+Content-Type: application/json
+
+{
+  "score": 80
+}
+
+### 250. 给不存在的课程打分（应 500 "课程不存在"）
+PUT http://localhost:8080/api/teacher/course/99999/students/1/grade
+Authorization: Bearer {{teaToken}}
+Content-Type: application/json
+
+{
+  "score": 80
+}
+
+### 253. 王老师给别人的课打分（把 35 换成真实 id，应 500 "无权操作该课程"）
+PUT http://localhost:8080/api/teacher/course/35/students/1/grade
+Authorization: Bearer {{teaToken}}
+Content-Type: application/json
+
+{
+  "score": 80
+}
