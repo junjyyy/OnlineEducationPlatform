@@ -1420,3 +1420,42 @@ Content-Type: application/pdf
 
 < D:/java/project/OnlineEducationPlatform/.local-tmp/test-files/test-material.pdf
 --WebAppBoundary--
+
+### 232. ⭐ 查课程1的学生（应 1 条：小明，studiedCount=1，finishedCount=1，avgProgress=25，watchedSeconds=720，score=null）
+GET http://localhost:8080/api/teacher/course/1/students
+Authorization: Bearer {{teaToken}}
+
+### 233. ⭐ 查课程2的学生（小明买了但一节没学：studiedCount=0，avgProgress=0，lastStudyTime=null）
+GET http://localhost:8080/api/teacher/course/2/students
+Authorization: Bearer {{teaToken}}
+
+### 234. 查课程3的学生（没人买过，应 200 + data=[]）
+GET http://localhost:8080/api/teacher/course/3/students
+Authorization: Bearer {{teaToken}}
+
+### 235. 查不存在的课（应 500 "课程不存在"）
+GET http://localhost:8080/api/teacher/course/99999/students
+Authorization: Bearer {{teaToken}}
+
+### 236. 学生小张访问（角色不对，应 403）
+GET http://localhost:8080/api/teacher/course/1/students
+Authorization: Bearer {{zhangToken}}
+
+### 237. 不带 token（应 401）
+GET http://localhost:8080/api/teacher/course/1/students
+
+### 238. 王老师查别人的课（把 34 换成真实 id，应 500 "无权操作该课程"）
+GET http://localhost:8080/api/teacher/course/34/students
+Authorization: Bearer {{teaToken}}
+
+### 239. ⭐ 查课程1的学生：phone 变成 138****0001
+GET http://localhost:8080/api/teacher/course/1/students
+Authorization: Bearer {{teaToken}}
+
+### 240. 回归：我的资料仍然脱敏（验证抽出工具类没改坏旧接口）
+GET http://localhost:8080/api/profile/info
+Authorization: Bearer {{stuToken}}
+
+### 241. 查课程2的学生：没学过也脱敏，其他字段不变
+GET http://localhost:8080/api/teacher/course/2/students
+Authorization: Bearer {{teaToken}}

@@ -8,10 +8,7 @@ import com.onlineedu.entity.Course;
 import com.onlineedu.entity.CourseMaterial;
 import com.onlineedu.entity.CourseVideo;
 import com.onlineedu.entity.TeacherApply;
-import com.onlineedu.service.CourseService;
-import com.onlineedu.service.TeacherMaterialService;
-import com.onlineedu.service.TeacherService;
-import com.onlineedu.service.TeacherVideoService;
+import com.onlineedu.service.*;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
@@ -29,6 +26,7 @@ public class TeacherController {
     private final CourseService courseService;
     private final TeacherVideoService teacherVideoService;
     private final TeacherMaterialService teacherMaterialService;
+    private final TeacherStudentService teacherStudentService;
 
     /**
      * 提交教师身份申请
@@ -154,5 +152,13 @@ public class TeacherController {
     public Result<Void> deleteMaterial(@PathVariable Long id) {
         teacherMaterialService.deleteMaterial(UserContext.getUserId(), id);
         return Result.success();
+    }
+
+    /** 班级学生名单：谁买了这门课、学到哪了、考了多少分 */
+    @RequireRole("TEACHER")
+    @GetMapping("/course/{courseId}/students")
+    public Result<List<ClassStudentVO>> listStudents(@PathVariable Long courseId) {
+        return Result.success(
+                teacherStudentService.listClassStudents(UserContext.getUserId(), courseId));
     }
 }

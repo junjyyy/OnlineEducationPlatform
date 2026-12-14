@@ -9,6 +9,7 @@ import com.onlineedu.entity.User;
 import com.onlineedu.mapper.UserMapper;
 import com.onlineedu.service.ProfileService;
 import com.onlineedu.util.FileUtil;
+import com.onlineedu.util.PhoneUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -39,7 +40,7 @@ public class ProfileServiceImpl implements ProfileService {
 
         UserProfileVO vo = new UserProfileVO();
         vo.setId(user.getId());
-        vo.setPhone(maskPhone(user.getPhone()));
+        vo.setPhone(PhoneUtil.mask(user.getPhone()));
         vo.setNickname(user.getNickname());
         vo.setAvatar(user.getAvatar());
         vo.setRole(user.getRole());
@@ -134,18 +135,5 @@ public class ProfileServiceImpl implements ProfileService {
         patch.setPassword(passwordEncoder.encode(request.getNewPassword()));
         patch.setUpdateTime(LocalDateTime.now());
         userMapper.updateById(patch);
-    }
-
-    /**
-     * 手机号脱敏：13800000001 → 138****0001
-     * 少于 7 位就原样返回，避免 substring 越界
-     */
-    private String maskPhone(String phone) {
-        if (phone == null || phone.length() < 7) {
-            return phone;
-        }
-        return phone.substring(0, 3)
-                + "****"
-                + phone.substring(phone.length() - 4);
     }
 }
