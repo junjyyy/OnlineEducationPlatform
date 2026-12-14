@@ -1546,3 +1546,72 @@ Content-Type: application/json
 {
   "score": 80
 }
+
+### 254. 重新登录管理员（拿最新的 adminToken）
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "phone": "13800000003",
+  "password": "123456"
+}
+
+> {% client.global.set("adminToken", response.body.data.token); %}
+
+### 255. 小张禁用前先正常登录，保存 zhangToken
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "phone": "13900001111",
+  "password": "123456"
+}
+
+> {% client.global.set("zhangToken", response.body.data.token); %}
+
+### 256. 管理员禁用小张（id=4）→ 应 200
+PUT http://localhost:8080/api/user/4/disable
+Authorization: Bearer {{adminToken}}
+
+### 257. 再禁用一次 → 应 500「该账号已被禁用」
+PUT http://localhost:8080/api/user/4/disable
+Authorization: Bearer {{adminToken}}
+
+### 258. 小张登录 → 应 500「账号已被禁用，请联系管理员」
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "phone": "13900001111",
+  "password": "123456"
+}
+
+### 259. 管理员启用小张 → 应 200
+PUT http://localhost:8080/api/user/4/enable
+Authorization: Bearer {{adminToken}}
+
+### 260. 小张重新登录 → 应 200，更新 zhangToken
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "phone": "13900001111",
+  "password": "123456"
+}
+
+> {% client.global.set("zhangToken", response.body.data.token); %}
+
+### 261. 管理员禁用自己（id=3）→ 应 500「不能修改自己的账号状态」
+PUT http://localhost:8080/api/user/3/disable
+Authorization: Bearer {{adminToken}}
+
+### 262. 操作不存在的用户（id=99999）→ 应 500「用户不存在」
+PUT http://localhost:8080/api/user/99999/disable
+Authorization: Bearer {{adminToken}}
+
+### 263. 学生调管理员接口 → 应 403
+PUT http://localhost:8080/api/user/5/disable
+Authorization: Bearer {{zhangToken}}
+
+### 264. 不带 token → 应 401
+PUT http://localhost:8080/api/user/5/disable

@@ -26,4 +26,12 @@ public interface UserService {
      * @return 登录结果（含 token）
      */
     LoginResponse login(LoginRequest request);
+
+    /**
+     * 修改账号状态（管理员专用）
+     * @param operatorId 当前登录的管理员的 id（从 token 取，不从前端参数取）
+     * @param userId     要操作的目标用户 id
+     * @param enabled    true 启用 / false 禁用
+     */
+    void changeStatus(Long operatorId, Long userId, boolean enabled);
 }

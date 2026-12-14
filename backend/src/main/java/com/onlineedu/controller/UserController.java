@@ -2,11 +2,10 @@ package com.onlineedu.controller;
 
 import com.onlineedu.annotation.RequireRole;
 import com.onlineedu.common.Result;
+import com.onlineedu.common.UserContext;
 import com.onlineedu.entity.User;
 import com.onlineedu.service.UserService;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -32,5 +31,20 @@ public class UserController {
     @GetMapping("/list")
     public Result<List<User>> list() {
         return Result.success(userService.listAll());
+    }
+
+    /** 禁用账号：PUT /api/user/{id}/disable */
+    @PutMapping("/{id}/disable")
+    public Result<Void> disable(@PathVariable Long id) {
+        // 操作人 id 从 token 解析出来，不让前端传
+        userService.changeStatus(UserContext.getUserId(), id, false);
+        return Result.success();
+    }
+
+    /** 启用账号：PUT /api/user/{id}/enable */
+    @PutMapping("/{id}/enable")
+    public Result<Void> enable(@PathVariable Long id) {
+        userService.changeStatus(UserContext.getUserId(), id, true);
+        return Result.success();
     }
 }

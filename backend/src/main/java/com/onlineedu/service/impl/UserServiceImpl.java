@@ -109,6 +109,39 @@ public class UserServiceImpl implements UserService {
         );
     }
 
+    @Override
+    public void changeStatus(Long operatorId, Long userId, boolean enabled) {
+        // ① 目标用户必须存在
+        if (userId == null || userId <= 0) {
+            throw new BusinessException("用户不存在");
+        }
+        User target = userMapper.selectById(userId);
+        if (target == null) {
+            throw new BusinessException("用户不存在");
+        }
+
+        // ② 不能操作自己，管理员账号也统一保护起来
+        if (userId.equals(operatorId)) {
+            throw new BusinessException("不能修改自己的账号状态");
+        }
+        if ("ADMIN".equals(target.getRole())) {
+            throw new BusinessException("不能修改管理员账号的状态");
+        }
+
+        // ③ 已经是目标状态，就不重复写库
+        int targetStatus = enabled ? 1 : 0;
+        if (target.getStatus() != null && target.getStatus() == targetStatus) {
+            throw new BusinessException(enabled ? "该账号已是启用状态" : "该账号已被禁用");
+        }
+
+        // ④ 只改 status 和 update_time，其他字段一律不动
+        User patch = new User();
+        patch.setId(userId);
+        patch.setStatus(targetStatus);
+        patch.setUpdateTime(LocalDateTime.now());
+        userMapper.updateById(patch);
+    }
+
     /**
      * 生成昵称：用户填了就用自己的，没填就给个默认昵称
      * 例如手机号 13800001234 → 昵称"学员1234"
