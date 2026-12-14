@@ -140,6 +140,37 @@ public final class FileUtil {
         }
     }
 
+    /**
+     * 从上传文件里取一个"能直接存进数据库"的显示名
+     * ① 去掉客户端可能带上的路径（老浏览器会传 C:\xxx\第1章.pdf）
+     * ② 按数据库字段长度截断，但保留扩展名
+     */
+    public static String displayName(String originalFilename, int maxLen) {
+        if (originalFilename == null) {
+            return "未命名文件";
+        }
+        // ① 统一分隔符后取最后一段
+        String name = originalFilename.replace('\\', '/');
+        int slash = name.lastIndexOf('/');
+        if (slash >= 0) {
+            name = name.substring(slash + 1);
+        }
+        name = name.trim();
+        if (name.isEmpty()) {
+            return "未命名文件";
+        }
+        // ② 超长截断（数据库是 varchar(100)，超了会直接报错）
+        if (name.length() > maxLen) {
+            String ext = getExtension(name);
+            int keep = maxLen - (ext.isEmpty() ? 0 : ext.length() + 1);
+            if (keep < 1) {
+                keep = 1;
+            }
+            name = name.substring(0, keep) + (ext.isEmpty() ? "" : "." + ext);
+        }
+        return name;
+    }
+
     /** 取小写扩展名，没有扩展名返回空串 */
     private static String getExtension(String filename) {
         if (filename == null) {

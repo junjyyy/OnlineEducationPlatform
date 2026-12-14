@@ -53,4 +53,10 @@ public class StudyController {
         studyService.reportProgress(UserContext.getUserId(), courseId, request);
         return Result.success();
     }
+
+    /** 下载课件（会累加下载次数） */
+    @GetMapping("/material/{id}/download")
+    public Result<String> download(@PathVariable Long id) {
+        return Result.success(studyService.downloadMaterial(UserContext.getUserId(), id));
+    }
 }

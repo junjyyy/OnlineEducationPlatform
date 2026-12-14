@@ -5,9 +5,11 @@ import com.onlineedu.common.Result;
 import com.onlineedu.common.UserContext;
 import com.onlineedu.dto.*;
 import com.onlineedu.entity.Course;
+import com.onlineedu.entity.CourseMaterial;
 import com.onlineedu.entity.CourseVideo;
 import com.onlineedu.entity.TeacherApply;
 import com.onlineedu.service.CourseService;
+import com.onlineedu.service.TeacherMaterialService;
 import com.onlineedu.service.TeacherService;
 import com.onlineedu.service.TeacherVideoService;
 import jakarta.validation.Valid;
@@ -26,6 +28,7 @@ public class TeacherController {
     private final TeacherService teacherService;
     private final CourseService courseService;
     private final TeacherVideoService teacherVideoService;
+    private final TeacherMaterialService teacherMaterialService;
 
     /**
      * 提交教师身份申请
@@ -125,5 +128,31 @@ public class TeacherController {
                                           @RequestParam("file") MultipartFile file) {
         return Result.success(
                 teacherVideoService.uploadVideo(UserContext.getUserId(), courseId, file));
+    }
+
+    @RequireRole("TEACHER")
+    @GetMapping("/course/{courseId}/materials")
+    public Result<List<CourseMaterial>> listMaterials(@PathVariable Long courseId) {
+        return Result.success(
+                teacherMaterialService.listMaterials(UserContext.getUserId(), courseId));
+    }
+
+    /** 上传课件：文件和名字一起提交，一次落库 */
+    @RequireRole("TEACHER")
+    @PostMapping(value = "/course/{courseId}/materials",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Result<CourseMaterial> uploadMaterial(
+            @PathVariable Long courseId,
+            @RequestParam("file") MultipartFile file,
+            @RequestParam(value = "name", required = false) String name) {
+        return Result.success(teacherMaterialService.uploadMaterial(
+                UserContext.getUserId(), courseId, file, name));
+    }
+
+    @RequireRole("TEACHER")
+    @DeleteMapping("/materials/{id}")
+    public Result<Void> deleteMaterial(@PathVariable Long id) {
+        teacherMaterialService.deleteMaterial(UserContext.getUserId(), id);
+        return Result.success();
     }
 }

@@ -1293,3 +1293,130 @@ Content-Type: application/json
 ### 215. 查课程 25 的课时（应 200，2 条）
 GET http://localhost:8080/api/teacher/course/25/videos
 Authorization: Bearer {{teaToken}}
+
+### 216. 上传 PDF 到课程 25，带名字（应 200，name="讲义第一章.pdf"，fileSize=311）
+POST http://localhost:8080/api/teacher/course/25/materials
+Authorization: Bearer {{teaToken}}
+Content-Type: multipart/form-data; boundary=WebAppBoundary
+
+--WebAppBoundary
+Content-Disposition: form-data; name="name"
+
+讲义第一章.pdf
+--WebAppBoundary
+Content-Disposition: form-data; name="file"; filename="test-material.pdf"
+Content-Type: application/pdf
+
+< D:/java/project/OnlineEducationPlatform/.local-tmp/test-files/test-material.pdf
+--WebAppBoundary--
+
+> {% client.global.set("m1", response.body.data.id); %}
+
+### 217. 再传一个，不传 name（应 200，name 自动等于 "test-material.pdf"）
+POST http://localhost:8080/api/teacher/course/25/materials
+Authorization: Bearer {{teaToken}}
+Content-Type: multipart/form-data; boundary=WebAppBoundary
+
+--WebAppBoundary
+Content-Disposition: form-data; name="file"; filename="test-material.pdf"
+Content-Type: application/pdf
+
+< D:/java/project/OnlineEducationPlatform/.local-tmp/test-files/test-material.pdf
+--WebAppBoundary--
+
+> {% client.global.set("m2", response.body.data.id); %}
+
+### 218. 查课程 25 的课件（应 200，2 条，downloadCount 都是 0）
+GET http://localhost:8080/api/teacher/course/25/materials
+Authorization: Bearer {{teaToken}}
+
+### 219. 传 .exe（应 500 "不支持 .exe 格式，课件只支持 pdf、zip、rar、7z、doc、docx、xls、xlsx、ppt、pptx、txt、md"）
+POST http://localhost:8080/api/teacher/course/25/materials
+Authorization: Bearer {{teaToken}}
+Content-Type: multipart/form-data; boundary=WebAppBoundary
+
+--WebAppBoundary
+Content-Disposition: form-data; name="file"; filename="bad.exe"
+Content-Type: application/octet-stream
+
+< D:/java/project/OnlineEducationPlatform/.local-tmp/test-files/bad.exe
+--WebAppBoundary--
+
+### 220. ⭐ 传 60MB 的 zip（应 500 "课件不能超过 50MB"，不是"文件太大"）
+POST http://localhost:8080/api/teacher/course/25/materials
+Authorization: Bearer {{teaToken}}
+Content-Type: multipart/form-data; boundary=WebAppBoundary
+
+--WebAppBoundary
+Content-Disposition: form-data; name="file"; filename="big60.zip"
+Content-Type: application/zip
+
+< D:/java/project/OnlineEducationPlatform/.local-tmp/test-files/big60.zip
+--WebAppBoundary--
+
+### 221. 学生小张上传（应 403）
+POST http://localhost:8080/api/teacher/course/25/materials
+Authorization: Bearer {{zhangToken}}
+Content-Type: multipart/form-data; boundary=WebAppBoundary
+
+--WebAppBoundary
+Content-Disposition: form-data; name="file"; filename="test-material.pdf"
+Content-Type: application/pdf
+
+< D:/java/project/OnlineEducationPlatform/.local-tmp/test-files/test-material.pdf
+--WebAppBoundary--
+
+### 222. 小明下载课程1的资料 id=1（应 200，返回 /materials/java/setup.pdf）
+GET http://localhost:8080/api/study/material/1/download
+Authorization: Bearer {{stuToken}}
+
+### 223. 再下一次（应 200，同一地址）
+GET http://localhost:8080/api/study/material/1/download
+Authorization: Bearer {{stuToken}}
+
+### 224. 小张下载课程1的资料（没买过，应 500 "您还没有购买这门课程"）
+GET http://localhost:8080/api/study/material/1/download
+Authorization: Bearer {{zhangToken}}
+
+### 225. 下载不存在的资料（应 500 "资料不存在"）
+GET http://localhost:8080/api/study/material/99999/download
+Authorization: Bearer {{stuToken}}
+
+### 226. 不带 token（应 401）
+GET http://localhost:8080/api/study/material/1/download
+
+### 227. 删第一个课件（应 200）
+DELETE http://localhost:8080/api/teacher/materials/{{m1}}
+Authorization: Bearer {{teaToken}}
+
+### 228. 再删一次（应 500 "资料不存在"）
+DELETE http://localhost:8080/api/teacher/materials/{{m1}}
+Authorization: Bearer {{teaToken}}
+
+### 229. 查课程 25 的课件（应 200，只剩 1 条）
+GET http://localhost:8080/api/teacher/course/25/materials
+Authorization: Bearer {{teaToken}}
+
+### 230. 给这门已上架的课传课件（把 32 换成真实 id，应 200）
+POST http://localhost:8080/api/teacher/course/32/materials
+Authorization: Bearer {{teaToken}}
+Content-Type: multipart/form-data; boundary=WebAppBoundary
+
+--WebAppBoundary
+Content-Disposition: form-data; name="file"; filename="test-material.pdf"
+Content-Type: application/pdf
+
+< D:/java/project/OnlineEducationPlatform/.local-tmp/test-files/test-material.pdf
+--WebAppBoundary--
+
+### 231. 王老师往别人的课传课件（把 32 换成真实 id，应 500 "无权操作该课程"）
+POST http://localhost:8080/api/teacher/course/33/materials
+Authorization: Bearer {{teaToken}}
+Content-Type: multipart/form-data; boundary=WebAppBoundary
+
+--WebAppBoundary
+Content-Disposition: form-data; name="file"; filename="test-material.pdf"
+Content-Type: application/pdf
+
+< D:/java/project/OnlineEducationPlatform/.local-tmp/test-files/test-material.pdf
+--WebAppBoundary--

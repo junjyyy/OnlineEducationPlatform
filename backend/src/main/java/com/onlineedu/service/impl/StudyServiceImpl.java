@@ -179,4 +179,33 @@ public class StudyServiceImpl implements StudyService {
             studyRecordMapper.updateById(record);
         }
     }
+
+    @Override
+    public String downloadMaterial(Long userId, Long materialId) {
+        // ① 登录校验
+        if (userId == null) {
+            throw new BusinessException("请先登录");
+        }
+        if (materialId == null || materialId <= 0) {
+            throw new BusinessException("资料不存在");
+        }
+
+        // ② 资料必须存在
+        CourseMaterial material = courseMaterialMapper.selectById(materialId);
+        if (material == null) {
+            throw new BusinessException("资料不存在");
+        }
+
+        // ③ ★ 必须买过这门课（和看视频一样的规则）
+        purchaseService.checkPurchased(userId, material.getCourseId());
+
+        // ④ 下载次数原子自增（数据库端算，避免并发丢失更新）
+        courseMaterialMapper.update(null,
+                new LambdaUpdateWrapper<CourseMaterial>()
+                        .eq(CourseMaterial::getId, materialId)
+                        .setSql("download_count = download_count + 1"));
+
+        // ⑤ 返回文件地址，前端拿着去下载
+        return material.getFileUrl();
+    }
 }

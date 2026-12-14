@@ -22,4 +22,7 @@ public interface StudyService {
 
     /** 上报某个课时的学习进度 */
     void reportProgress(Long userId, Long courseId, ReportProgressRequest request);
+
+    /** 下载课件：校验买过 → 下载次数 +1 → 返回文件地址 */
+    String downloadMaterial(Long userId, Long materialId);
 }
