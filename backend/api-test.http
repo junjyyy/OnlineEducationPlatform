@@ -1615,3 +1615,105 @@ Authorization: Bearer {{zhangToken}}
 
 ### 264. 不带 token → 应 401
 PUT http://localhost:8080/api/user/5/disable
+
+### 265. 小明重新登录（刷新 stuToken）
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "phone": "13800000001",
+  "password": "123456"
+}
+
+> {% client.global.set("stuToken", response.body.data.token); %}
+
+### 266. 小张重新登录（刷新 zhangToken，此时是 STUDENT 且正常）
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "phone": "13900001111",
+  "password": "123456"
+}
+
+> {% client.global.set("zhangToken", response.body.data.token); %}
+
+### 267. 管理员重新登录（刷新 adminToken）
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "phone": "13800000003",
+  "password": "123456"
+}
+
+> {% client.global.set("adminToken", response.body.data.token); %}
+
+### 268. 基线：小张拿 token 访问我的课程 → 应 200
+GET http://localhost:8080/api/study/my-courses
+Authorization: Bearer {{zhangToken}}
+
+### 269. 管理员禁用小张（id=4）→ 应 200
+PUT http://localhost:8080/api/user/4/disable
+Authorization: Bearer {{adminToken}}
+
+### 270. ★ 小张拿【禁用前】的旧 token 访问我的课程 → 应 HTTP 401「账号已被禁用，请联系管理员」
+GET http://localhost:8080/api/study/my-courses
+Authorization: Bearer {{zhangToken}}
+
+### 271. 旧 token 访问个人资料 → 同样 401
+GET http://localhost:8080/api/profile/info
+Authorization: Bearer {{zhangToken}}
+
+### 272. 小张重新登录 → 应 200 但 code=500「账号已被禁用，请联系管理员」
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "phone": "13900001111",
+  "password": "123456"
+}
+
+### 273. 回归：禁用不影响公开的课程详情 → 应 200
+GET http://localhost:8080/api/course/detail/1
+Authorization: Bearer {{zhangToken}}
+
+### 274. 管理员重新启用小张 → 应 200
+PUT http://localhost:8080/api/user/4/enable
+Authorization: Bearer {{adminToken}}
+
+### 275. 没重新登录，同一张旧 token 又能访问 → 应 200
+GET http://localhost:8080/api/study/my-courses
+Authorization: Bearer {{zhangToken}}
+
+### 276. 基线：小明已买课程2（已下架），带 token 查详情 → 应 200 且 offShelf=true
+GET http://localhost:8080/api/course/detail/2
+Authorization: Bearer {{stuToken}}
+
+### 277. 管理员禁用小明（id=1）→ 应 200
+PUT http://localhost:8080/api/user/1/disable
+Authorization: Bearer {{adminToken}}
+
+### 278. ★ 小明拿旧 token 查课程2 → 被当作游客，应 code=500「课程不存在或已下架」
+GET http://localhost:8080/api/course/detail/2
+Authorization: Bearer {{stuToken}}
+
+### 279. 同一接口查上架课程1：游客本来就能看 → 应 200
+GET http://localhost:8080/api/course/detail/1
+Authorization: Bearer {{stuToken}}
+
+### 280. 管理员重新启用小明 → 应 200
+PUT http://localhost:8080/api/user/1/enable
+Authorization: Bearer {{adminToken}}
+
+### 281. 旧 stuToken 恢复身份，再查课程2 → 应 200 且 offShelf=true
+GET http://localhost:8080/api/course/detail/2
+Authorization: Bearer {{stuToken}}
+
+### 282. ★ 拿【旧 STUDENT token】直接访问教师接口 → 应 200（不再需要重新登录）
+GET http://localhost:8080/api/teacher/my-courses
+Authorization: Bearer {{zhangToken}}
+
+### 283. 同一个旧 token 再访问教师接口 → 应 403（数据库降级立即生效）
+GET http://localhost:8080/api/teacher/my-courses
+Authorization: Bearer {{zhangToken}}
