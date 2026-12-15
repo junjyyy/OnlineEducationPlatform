@@ -73,6 +73,7 @@ CREATE TABLE `course_category` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '分类编号（主键自增）',
   `name` varchar(50) NOT NULL COMMENT '分类名称',
   `sort` int NOT NULL DEFAULT '0' COMMENT '排序号，越小越靠前',
+  UNIQUE KEY `uk_name` (`name`),
   `create_time` datetime DEFAULT NULL COMMENT '创建时间',
   `update_time` datetime DEFAULT NULL COMMENT '修改时间',
   PRIMARY KEY (`id`)

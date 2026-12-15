@@ -4,11 +4,14 @@ import com.onlineedu.annotation.RequireRole;
 import com.onlineedu.common.Result;
 import com.onlineedu.dto.*;
 import com.onlineedu.entity.Course;
+import com.onlineedu.entity.CourseCategory;
+import com.onlineedu.service.CourseCategoryService;
 import com.onlineedu.service.CourseService;
 import com.onlineedu.service.TeacherService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
+import java.util.List;
 
 /**
  * 管理员端接口：类上贴 @RequireRole("ADMIN")，整个类只有管理员能访问
@@ -21,6 +24,7 @@ public class AdminController {
 
     private final TeacherService teacherService;
     private final CourseService courseService;
+    private final CourseCategoryService courseCategoryService;
 
     /** 教师申请列表（分页，可按状态筛选） */
     @GetMapping("/teacher-applies")
@@ -68,5 +72,31 @@ public class AdminController {
     public Result<Course> rejectCourse(@PathVariable Long id,
                                        @RequestBody @Valid CourseAuditRequest request) {
         return Result.success(courseService.rejectCourse(id, request.getAuditRemark()));
+    }
+
+    /** 管理员查看所有课程分类（按 sort 升序） */
+    @GetMapping("/categories")
+    public Result<List<CourseCategory>> categories() {
+        return Result.success(courseCategoryService.listAll());
+    }
+
+    /** 新增分类：请求体 {"name":"数据分析","sort":5} */
+    @PostMapping("/categories")
+    public Result<CourseCategory> createCategory(@RequestBody @Valid CategoryRequest request) {
+        return Result.success(courseCategoryService.createCategory(request));
+    }
+
+    /** 修改分类：请求体 {"name":"Java开发","sort":1} */
+    @PutMapping("/categories/{id}")
+    public Result<CourseCategory> updateCategory(@PathVariable Long id,
+                                                 @RequestBody @Valid CategoryRequest request) {
+        return Result.success(courseCategoryService.updateCategory(id, request));
+    }
+
+    /** 删除分类：分类下还有课程时会报错 */
+    @DeleteMapping("/categories/{id}")
+    public Result<Void> deleteCategory(@PathVariable Long id) {
+        courseCategoryService.deleteCategory(id);
+        return Result.success();
     }
 }

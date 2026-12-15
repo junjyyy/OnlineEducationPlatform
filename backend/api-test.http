@@ -2254,3 +2254,191 @@ Authorization: Bearer {{adminToken}}
 
 ### 363. 游客再看课程 25 详情 → 又是 500「课程不存在或已下架」（已退回待审核）
 GET http://localhost:8080/api/course/detail/25
+
+### 364. 管理员重新登录，保存 adminToken
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "phone": "13800000003",
+  "password": "123456"
+}
+
+> {% client.global.set("adminToken", response.body.data.token); %}
+
+### 365. 王老师重新登录，保存 teaToken
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "phone": "13800000002",
+  "password": "123456"
+}
+
+> {% client.global.set("teaToken", response.body.data.token); %}
+
+### 366. 小张重新登录，保存 zhangToken
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "phone": "13900001111",
+  "password": "123456"
+}
+
+> {% client.global.set("zhangToken", response.body.data.token); %}
+
+### 367. 管理员查看全部课程分类 → 200，4 条，按 id 1→2→3→4 顺序
+GET http://localhost:8080/api/admin/categories
+Authorization: Bearer {{adminToken}}
+
+### 368. 新增分类「测试分类A」sort=10 → 200，记下 id 到 catId
+POST http://localhost:8080/api/admin/categories
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "测试分类A",
+  "sort": 10
+}
+
+> {% client.global.set("catId", response.body.data.id); %}
+
+### 369. 再新增同名「测试分类A」→ 500「分类名称已存在」
+POST http://localhost:8080/api/admin/categories
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "测试分类A",
+  "sort": 11
+}
+
+### 370. 新增时名称为空 → 500「分类名称不能为空」
+POST http://localhost:8080/api/admin/categories
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "   ",
+  "sort": 1
+}
+
+### 371. 排序号为负数 → 500「排序号不能小于 0」
+POST http://localhost:8080/api/admin/categories
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "测试分类C",
+  "sort": -1
+}
+
+### 372. 排序号缺失 → 500「排序号不能为空」
+POST http://localhost:8080/api/admin/categories
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "测试分类C"
+}
+
+### 373. ⭐ 修改 catId 分类：改名「测试分类B」、sort=0 → 200
+PUT http://localhost:8080/api/admin/categories/{{catId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "测试分类B",
+  "sort": 0
+}
+
+### 374. 管理员查看分类 → 第一条应是 catId（sort=0），名字已是「测试分类B」
+GET http://localhost:8080/api/admin/categories
+Authorization: Bearer {{adminToken}}
+
+### 375. 把 catId 改成已有的名字「Java开发」→ 500「分类名称已存在」
+PUT http://localhost:8080/api/admin/categories/{{catId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "Java开发",
+  "sort": 0
+}
+
+### 376. 把 catId 改成它原来的名字「测试分类B」（只是改排序）→ 200，不应算重名
+PUT http://localhost:8080/api/admin/categories/{{catId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "测试分类B",
+  "sort": 5
+}
+
+### 377. 修改不存在的分类 99999 → 500「分类不存在」
+PUT http://localhost:8080/api/admin/categories/99999
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "幽灵分类",
+  "sort": 1
+}
+
+### 378. 新增一个没有课程的分类「空分类」→ 200，记下 id 到 catEmpty
+POST http://localhost:8080/api/admin/categories
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "空分类",
+  "sort": 20
+}
+
+> {% client.global.set("catEmpty", response.body.data.id); %}
+
+### 379. ⭐ 删除「Java开发」(id=1) → 500「该分类下还有 8 门课程，不能删除」
+DELETE http://localhost:8080/api/admin/categories/1
+Authorization: Bearer {{adminToken}}
+
+### 380. ⭐ 删除「空分类」→ 200
+DELETE http://localhost:8080/api/admin/categories/{{catEmpty}}
+Authorization: Bearer {{adminToken}}
+
+### 381. 再删一次「空分类」→ 500「分类不存在」
+DELETE http://localhost:8080/api/admin/categories/{{catEmpty}}
+Authorization: Bearer {{adminToken}}
+
+### 382. 删除不存在的 99999 → 500「分类不存在」
+DELETE http://localhost:8080/api/admin/categories/99999
+Authorization: Bearer {{adminToken}}
+
+### 383. 王老师（TEACHER）新增分类 → HTTP 403
+POST http://localhost:8080/api/admin/categories
+Authorization: Bearer {{teaToken}}
+Content-Type: application/json
+
+{
+  "name": "老师不能建",
+  "sort": 1
+}
+
+### 384. 小张（STUDENT）删除分类 → HTTP 403
+DELETE http://localhost:8080/api/admin/categories/{{catId}}
+Authorization: Bearer {{zhangToken}}
+
+### 385. 不带 token 删除分类 → HTTP 401
+DELETE http://localhost:8080/api/admin/categories/{{catId}}
+
+### 386. 回归：游客查公开分类接口 → 200，应 5 条（4 个原分类 + catId「测试分类B」）
+GET http://localhost:8080/api/category/list
+
+### 387. 清理：删除「测试分类B」(catId) → 200
+DELETE http://localhost:8080/api/admin/categories/{{catId}}
+Authorization: Bearer {{adminToken}}
+
+### 388. 管理员查分类 → 恢复为 4 条：Java开发1、Python开发2、前端开发3、英语学习4
+GET http://localhost:8080/api/admin/categories
+Authorization: Bearer {{adminToken}}
