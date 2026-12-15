@@ -1717,3 +1717,137 @@ Authorization: Bearer {{zhangToken}}
 ### 283. 同一个旧 token 再访问教师接口 → 应 403（数据库降级立即生效）
 GET http://localhost:8080/api/teacher/my-courses
 Authorization: Bearer {{zhangToken}}
+
+### 284. 管理员重新登录（刷新 adminToken）
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "phone": "13800000003",
+  "password": "123456"
+}
+
+> {% client.global.set("adminToken", response.body.data.token); %}
+
+### 285. 小张重新登录（刷新 zhangToken，此时是 STUDENT、正常）
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "phone": "13900001111",
+  "password": "123456"
+}
+
+> {% client.global.set("zhangToken", response.body.data.token); %}
+
+### 286. 基线：小张还是 STUDENT，访问教师接口 → 应 403
+GET http://localhost:8080/api/teacher/my-courses
+Authorization: Bearer {{zhangToken}}
+
+### 287. ⭐ 管理员把小张（id=4）提为 TEACHER → 应 200
+PUT http://localhost:8080/api/user/4/role
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "role": "TEACHER"
+}
+
+### 288. ⭐ 小张【不重新登录】，拿同一张旧 zhangToken 访问教师接口 → 应 200，data.records=[]
+GET http://localhost:8080/api/teacher/my-courses
+Authorization: Bearer {{zhangToken}}
+
+### 289. 小张（现在 TEACHER）调管理员接口 → 应 403
+GET http://localhost:8080/api/user/list
+Authorization: Bearer {{zhangToken}}
+
+### 290. 管理员把小张改回 STUDENT → 应 200
+PUT http://localhost:8080/api/user/4/role
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "role": "STUDENT"
+}
+
+### 291. ⭐ 同一张旧 zhangToken 再访问教师接口 → 应 403（降级立即生效）
+GET http://localhost:8080/api/teacher/my-courses
+Authorization: Bearer {{zhangToken}}
+
+### 292. 再把他改成已是的 STUDENT → 应 500「该用户已经是该角色」
+PUT http://localhost:8080/api/user/4/role
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "role": "STUDENT"
+}
+
+### 293. 想提成管理员 ADMIN → 应 500「角色只能是 STUDENT 或 TEACHER」
+PUT http://localhost:8080/api/user/4/role
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "role": "ADMIN"
+}
+
+### 294. 小写 teacher → 应 500「角色只能是 STUDENT 或 TEACHER」
+PUT http://localhost:8080/api/user/4/role
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "role": "teacher"
+}
+
+### 295. 不传 role（缺少字段）→ 应 500「角色不能为空」
+PUT http://localhost:8080/api/user/4/role
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{}
+
+### 296. 管理员改自己的角色（id=3）→ 应 500「不能修改自己的角色」
+PUT http://localhost:8080/api/user/3/role
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "role": "TEACHER"
+}
+
+### 297. 改不存在的用户（id=99999）→ 应 500「用户不存在」
+PUT http://localhost:8080/api/user/99999/role
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "role": "TEACHER"
+}
+
+### 298. 小张（STUDENT）调改角色接口 → 应 403
+PUT http://localhost:8080/api/user/5/role
+Authorization: Bearer {{zhangToken}}
+Content-Type: application/json
+
+{
+  "role": "TEACHER"
+}
+
+### 299. 不带 token → 应 401
+PUT http://localhost:8080/api/user/5/role
+Content-Type: application/json
+
+{
+  "role": "TEACHER"
+}
+
+### 300. 管理员改另一个 ADMIN 账号的角色（把 6 换成真实 id）→ 应 500「不能修改管理员账号的角色」
+PUT http://localhost:8080/api/user/6/role
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "role": "STUDENT"
+}

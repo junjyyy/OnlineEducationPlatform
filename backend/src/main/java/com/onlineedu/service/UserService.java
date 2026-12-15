@@ -34,4 +34,12 @@ public interface UserService {
      * @param enabled    true 启用 / false 禁用
      */
     void changeStatus(Long operatorId, Long userId, boolean enabled);
+
+    /**
+     * 修改用户角色（管理员专用，只允许 STUDENT / TEACHER）
+     * @param operatorId 当前登录的管理员 id（从 token 取，不从前端参数取）
+     * @param userId     要修改的目标用户 id
+     * @param role       新角色：STUDENT 或 TEACHER
+     */
+    void changeRole(Long operatorId, Long userId, String role);
 }

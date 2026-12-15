@@ -3,8 +3,10 @@ package com.onlineedu.controller;
 import com.onlineedu.annotation.RequireRole;
 import com.onlineedu.common.Result;
 import com.onlineedu.common.UserContext;
+import com.onlineedu.dto.RoleUpdateRequest;
 import com.onlineedu.entity.User;
 import com.onlineedu.service.UserService;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -45,6 +47,14 @@ public class UserController {
     @PutMapping("/{id}/enable")
     public Result<Void> enable(@PathVariable Long id) {
         userService.changeStatus(UserContext.getUserId(), id, true);
+        return Result.success();
+    }
+
+    /** 修改用户角色：PUT /api/user/{id}/role，请求体 {"role":"TEACHER"} */
+    @PutMapping("/{id}/role")
+    public Result<Void> changeRole(@PathVariable Long id,
+                                   @RequestBody @Valid RoleUpdateRequest request) {
+        userService.changeRole(UserContext.getUserId(), id, request.getRole());
         return Result.success();
     }
 }

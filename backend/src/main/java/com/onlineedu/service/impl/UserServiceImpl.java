@@ -142,6 +142,43 @@ public class UserServiceImpl implements UserService {
         userMapper.updateById(patch);
     }
 
+    @Override
+    public void changeRole(Long operatorId, Long userId, String role) {
+        // ① 角色白名单：接口不提供授予 ADMIN 的能力
+        if (!"STUDENT".equals(role) && !"TEACHER".equals(role)) {
+            throw new BusinessException("角色只能是 STUDENT 或 TEACHER");
+        }
+
+        // ② 目标用户必须存在
+        if (userId == null || userId <= 0) {
+            throw new BusinessException("用户不存在");
+        }
+        User target = userMapper.selectById(userId);
+        if (target == null) {
+            throw new BusinessException("用户不存在");
+        }
+
+        // ③ 不能改自己，也不能改其他管理员
+        if (userId.equals(operatorId)) {
+            throw new BusinessException("不能修改自己的角色");
+        }
+        if ("ADMIN".equals(target.getRole())) {
+            throw new BusinessException("不能修改管理员账号的角色");
+        }
+
+        // ④ 已经是这个角色，就不重复写库
+        if (role.equals(target.getRole())) {
+            throw new BusinessException("该用户已经是该角色");
+        }
+
+        // ⑤ 只改 role 和 update_time，其他字段一律不动
+        User patch = new User();
+        patch.setId(userId);
+        patch.setRole(role);
+        patch.setUpdateTime(LocalDateTime.now());
+        userMapper.updateById(patch);
+    }
+
     /**
      * 生成昵称：用户填了就用自己的，没填就给个默认昵称
      * 例如手机号 13800001234 → 昵称"学员1234"
