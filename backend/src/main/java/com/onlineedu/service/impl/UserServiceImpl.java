@@ -1,11 +1,14 @@
 package com.onlineedu.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.onlineedu.common.BusinessException;
 import com.onlineedu.dto.LoginRequest;
 import com.onlineedu.dto.LoginResponse;
 import com.onlineedu.dto.RegisterRequest;
+import com.onlineedu.entity.TeacherApply;
 import com.onlineedu.entity.User;
+import com.onlineedu.mapper.TeacherApplyMapper;
 import com.onlineedu.mapper.UserMapper;
 import com.onlineedu.service.SmsService;
 import com.onlineedu.service.UserService;
@@ -13,6 +16,7 @@ import com.onlineedu.util.JwtUtil;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
@@ -30,11 +34,14 @@ public class UserServiceImpl implements UserService {
     private final UserMapper userMapper;
     private final SmsService smsService;
     private final JwtUtil jwtUtil;
+    private final TeacherApplyMapper teacherApplyMapper;
 
-    public UserServiceImpl(UserMapper userMapper, SmsService smsService, JwtUtil jwtUtil) {
+    public UserServiceImpl(UserMapper userMapper, SmsService smsService,
+                           JwtUtil jwtUtil, TeacherApplyMapper teacherApplyMapper) {
         this.userMapper = userMapper;
         this.smsService = smsService;
         this.jwtUtil = jwtUtil;
+        this.teacherApplyMapper = teacherApplyMapper;
     }
 
     @Override
@@ -143,6 +150,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @Transactional
     public void changeRole(Long operatorId, Long userId, String role) {
         // ① 角色白名单：接口不提供授予 ADMIN 的能力
         if (!"STUDENT".equals(role) && !"TEACHER".equals(role)) {
@@ -171,12 +179,30 @@ public class UserServiceImpl implements UserService {
             throw new BusinessException("该用户已经是该角色");
         }
 
+        LocalDateTime now = LocalDateTime.now();
+
         // ⑤ 只改 role 和 update_time，其他字段一律不动
         User patch = new User();
         patch.setId(userId);
         patch.setRole(role);
-        patch.setUpdateTime(LocalDateTime.now());
+        patch.setUpdateTime(now);
         userMapper.updateById(patch);
+
+        // ⑥ ★ 联动：管理员直接把角色改成 TEACHER 时，
+        //    如果这个人有一条“待审核”的申请，同一事务里把它标为已通过，
+        //    备注写明是管理员直接授予的（区别于走审核接口的普通通过）
+        if ("TEACHER".equals(role)) {
+            teacherApplyMapper.update(null,
+                    new LambdaUpdateWrapper<TeacherApply>()
+                            .eq(TeacherApply::getUserId, userId)
+                            .eq(TeacherApply::getStatus, TeacherApply.STATUS_PENDING)
+                            .set(TeacherApply::getStatus, TeacherApply.STATUS_APPROVED)
+                            .set(TeacherApply::getAuditRemark, "管理员直接授予教师身份")
+                            .set(TeacherApply::getAuditTime, now)
+                            .set(TeacherApply::getUpdateTime, now));
+        }
+        // 收回教师身份（改成 STUDENT）时不动申请记录：
+        // 审核通过是历史事实；被收回的人以后再提交申请会复用这条旧记录重新置为待审核
     }
 
     /**

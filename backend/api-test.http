@@ -1851,3 +1851,243 @@ Content-Type: application/json
 {
   "role": "STUDENT"
 }
+
+### 301. 管理员重新登录（刷新 adminToken）
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "phone": "13800000003",
+  "password": "123456"
+}
+
+> {% client.global.set("adminToken", response.body.data.token); %}
+
+### 302. 小张重新登录（刷新 zhangToken，此时是 STUDENT）
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "phone": "13900001111",
+  "password": "123456"
+}
+
+> {% client.global.set("zhangToken", response.body.data.token); %}
+
+### 303. 王老师重新登录（刷新 teaToken，后面测 403 用）
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "phone": "13800000002",
+  "password": "123456"
+}
+
+> {% client.global.set("teaToken", response.body.data.token); %}
+
+### 304. ⭐ 管理员查看全部教师申请（应 total=1：小张，status=0，各字段见下表）
+GET http://localhost:8080/api/admin/teacher-applies?current=1&size=10
+Authorization: Bearer {{adminToken}}
+
+### 305. 只看待审核（status=0）→ total=1
+GET http://localhost:8080/api/admin/teacher-applies?status=0
+Authorization: Bearer {{adminToken}}
+
+### 306. 只看已通过（status=1）→ total=0，records=[]
+GET http://localhost:8080/api/admin/teacher-applies?status=1
+Authorization: Bearer {{adminToken}}
+
+### 307. 只看已驳回（status=2）→ total=0，records=[]
+GET http://localhost:8080/api/admin/teacher-applies?status=2
+Authorization: Bearer {{adminToken}}
+
+### 308. 王老师（TEACHER）查看申请列表 → 应 HTTP 403
+GET http://localhost:8080/api/admin/teacher-applies
+Authorization: Bearer {{teaToken}}
+
+### 309. 不带 token → 应 HTTP 401
+GET http://localhost:8080/api/admin/teacher-applies
+
+### 310. 小张查自己的申请 → 200，status=0
+GET http://localhost:8080/api/teacher/my-apply
+Authorization: Bearer {{zhangToken}}
+
+### 311. 驳回申请 1 但不填原因 → 500「驳回时必须填写原因」
+PUT http://localhost:8080/api/admin/teacher-applies/1/reject
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "auditRemark": "   "
+}
+
+### 312. 管理员驳回申请 1 → 应 200
+PUT http://localhost:8080/api/admin/teacher-applies/1/reject
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "auditRemark": "资质材料不清晰，请重新上传"
+}
+
+### 313. 再驳回一次 → 500「该申请已审核，请勿重复操作」
+PUT http://localhost:8080/api/admin/teacher-applies/1/reject
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "auditRemark": "再驳回一次"
+}
+
+### 314. 对已驳回的申请点通过 → 也是 500「该申请已审核，请勿重复操作」
+PUT http://localhost:8080/api/admin/teacher-applies/1/approve
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "auditRemark": "硬要通过"
+}
+
+### 315. 小张查自己的申请 → status=2，auditRemark=资质材料不清晰，请重新上传，auditTime 不为 null
+GET http://localhost:8080/api/teacher/my-apply
+Authorization: Bearer {{zhangToken}}
+
+### 316. 小张重新提交申请 → 应 200
+POST http://localhost:8080/api/teacher/apply
+Authorization: Bearer {{zhangToken}}
+Content-Type: application/json
+
+{
+  "realName": "张三",
+  "certificate": "/uploads/avatar/cert.jpg",
+  "description": "5年Java开发经验，主讲Java基础（补充资料后重新提交）"
+}
+
+### 317. 管理员再看待审核列表 → total=1，auditRemark 为 null
+GET http://localhost:8080/api/admin/teacher-applies?status=0
+Authorization: Bearer {{adminToken}}
+
+### 318. ⭐ 管理员通过申请 1 → 应 200
+PUT http://localhost:8080/api/admin/teacher-applies/1/approve
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "auditRemark": "材料齐全，审核通过"
+}
+
+### 319. ⭐ 小张不重新登录，拿旧 zhangToken 调教师接口 → 应 200（records=[]）
+GET http://localhost:8080/api/teacher/my-courses
+Authorization: Bearer {{zhangToken}}
+
+### 320. 重复通过 → 500「该申请已审核，请勿重复操作」
+PUT http://localhost:8080/api/admin/teacher-applies/1/approve
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "auditRemark": "再通过一次"
+}
+
+### 321. 对已通过的申请点驳回 → 500「该申请已审核，请勿重复操作」
+PUT http://localhost:8080/api/admin/teacher-applies/1/reject
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "auditRemark": "反悔驳回"
+}
+
+### 322. 王老师（TEACHER）调用通过接口 → 应 HTTP 403（拦截器先拦，不会进 Service）
+PUT http://localhost:8080/api/admin/teacher-applies/1/approve
+Authorization: Bearer {{teaToken}}
+Content-Type: application/json
+
+{}
+
+### 323. 通过不存在的申请 99999 → 500「申请不存在」
+PUT http://localhost:8080/api/admin/teacher-applies/99999/approve
+Authorization: Bearer {{adminToken}}
+
+### 324. 驳回不存在的申请 99999 → 500「申请不存在」
+PUT http://localhost:8080/api/admin/teacher-applies/99999/reject
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "auditRemark": "不存在"
+}
+
+### 325. 小张现在已是 TEACHER，再提交教师申请 → 500「您已是教师身份，无需申请」
+POST http://localhost:8080/api/teacher/apply
+Authorization: Bearer {{zhangToken}}
+Content-Type: application/json
+
+{
+  "realName": "张三"
+}
+
+### 326. 管理员把小张改回 STUDENT → 应 200（收回教师身份）
+PUT http://localhost:8080/api/user/4/role
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "role": "STUDENT"
+}
+
+### 327. 旧 zhangToken 调教师接口 → 应 HTTP 403
+GET http://localhost:8080/api/teacher/my-courses
+Authorization: Bearer {{zhangToken}}
+
+### 328. 小张再次提交教师申请 → 应 200（申请记录曾通过、但当前已不是教师，允许复用重提）
+POST http://localhost:8080/api/teacher/apply
+Authorization: Bearer {{zhangToken}}
+Content-Type: application/json
+
+{
+  "realName": "张三",
+  "certificate": "/uploads/avatar/cert.jpg",
+  "description": "被收回身份后重新申请"
+}
+
+### 329. ⭐ 管理员直接改角色：把小张改成 TEACHER → 应 200（不经过审核接口）
+PUT http://localhost:8080/api/user/4/role
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "role": "TEACHER"
+}
+
+### 330. 管理员看待审核列表 → total=0（待审核的申请已经被联动成通过）
+GET http://localhost:8080/api/admin/teacher-applies?status=0
+Authorization: Bearer {{adminToken}}
+
+### 331. 管理员看全部 → total=1，status=1，auditRemark=管理员直接授予教师身份，userRole=TEACHER
+GET http://localhost:8080/api/admin/teacher-applies
+Authorization: Bearer {{adminToken}}
+
+### 332. 旧 zhangToken 调教师接口 → 应 200
+GET http://localhost:8080/api/teacher/my-courses
+Authorization: Bearer {{zhangToken}}
+
+### 333. 恢复演示基线：管理员把小张改回 STUDENT → 应 200
+PUT http://localhost:8080/api/user/4/role
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "role": "STUDENT"
+}
+
+### 334. 小张重新提交申请（恢复成一条待审核申请，方便演示审核）→ 应 200
+POST http://localhost:8080/api/teacher/apply
+Authorization: Bearer {{zhangToken}}
+Content-Type: application/json
+
+{
+  "realName": "张三",
+  "certificate": "/uploads/avatar/cert.jpg",
+  "description": "5年Java开发经验，主讲Java基础"
+}
