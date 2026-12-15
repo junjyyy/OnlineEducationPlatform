@@ -1,12 +1,10 @@
 package com.onlineedu.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.onlineedu.common.BusinessException;
-import com.onlineedu.dto.CourseCreateRequest;
-import com.onlineedu.dto.CourseDetailVO;
-import com.onlineedu.dto.CourseUpdateRequest;
-import com.onlineedu.dto.PageResult;
+import com.onlineedu.dto.*;
 import com.onlineedu.entity.*;
 import com.onlineedu.mapper.*;
 import com.onlineedu.service.CourseService;
@@ -157,13 +155,25 @@ public class CourseServiceImpl implements CourseService {
         patch.setPrice(request.getPrice());
         patch.setDescription(request.getDescription());
 
-        // ⑤ 状态规则：已上架的课内容一变，退回待审核
-        if (existing.getStatus() != null && existing.getStatus() == 1) {
+        // ⑤ 状态规则：不属于待审核(0)的课，内容一改就重新进入待审核
+        //    已上架(1)：内容变了必须重新审
+        //    已下架/被驳回(2)：修改后视为重新提交审核
+        //    待审核(0)：保持待审核
+        boolean needResubmit = existing.getStatus() == null || existing.getStatus() != 0;
+        if (needResubmit) {
             patch.setStatus(0);
         }
-
         patch.setUpdateTime(LocalDateTime.now());
         courseMapper.updateById(patch);
+
+        if (needResubmit) {
+            // ★ updateById 会跳过 null 字段；清空上一轮审核信息必须用 Wrapper 显式 set(null)
+            courseMapper.update(null,
+                    new LambdaUpdateWrapper<Course>()
+                            .eq(Course::getId, courseId)
+                            .set(Course::getAuditRemark, null)
+                            .set(Course::getAuditTime, null));
+        }
 
         // ⑥ 返回改完的最新数据
         return courseMapper.selectById(courseId);
@@ -238,6 +248,83 @@ public class CourseServiceImpl implements CourseService {
 
         // ⑤ 最后删课程本身
         courseMapper.deleteById(courseId);
+    }
+
+    @Override
+    public PageResult<AdminCourseVO> pageAdminCourses(long current, long size,
+                                                      Integer status, String keyword) {
+        long safeCurrent = Math.max(current, 1);
+        long safeSize = Math.min(Math.max(size, 1), 50);
+        String kw = StringUtils.hasText(keyword) ? keyword.trim() : null;
+
+        Page<AdminCourseVO> page = new Page<>(safeCurrent, safeSize);
+        courseMapper.selectAdminCoursePage(page, status, kw);
+        return PageResult.of(page);
+    }
+
+    @Override
+    public Course approveCourse(Long courseId) {
+        if (courseId == null || courseId <= 0) {
+            throw new BusinessException("课程不存在");
+        }
+        Course existing = courseMapper.selectById(courseId);
+        if (existing == null) {
+            throw new BusinessException("课程不存在");
+        }
+        if (existing.getStatus() == null || existing.getStatus() != 0) {
+            throw new BusinessException("该课程不在待审核状态，请勿重复操作");
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        // 条件更新：WHERE 里带 status=0，两个管理员同时点“通过”只有一个能成功
+        int rows = courseMapper.update(null,
+                new LambdaUpdateWrapper<Course>()
+                        .eq(Course::getId, courseId)
+                        .eq(Course::getStatus, 0)
+                        .set(Course::getStatus, 1)
+                        .set(Course::getAuditRemark, null)
+                        .set(Course::getAuditTime, now)
+                        .set(Course::getUpdateTime, now));
+        if (rows == 0) {
+            throw new BusinessException("该课程不在待审核状态，请勿重复操作");
+        }
+        return courseMapper.selectById(courseId);
+    }
+
+    @Override
+    public Course rejectCourse(Long courseId, String auditRemark) {
+        if (courseId == null || courseId <= 0) {
+            throw new BusinessException("课程不存在");
+        }
+        if (!StringUtils.hasText(auditRemark)) {
+            throw new BusinessException("驳回时必须填写原因");
+        }
+        String remark = auditRemark.trim();
+        if (remark.length() > 255) {
+            throw new BusinessException("审核备注最多 255 个字");
+        }
+
+        Course existing = courseMapper.selectById(courseId);
+        if (existing == null) {
+            throw new BusinessException("课程不存在");
+        }
+        if (existing.getStatus() == null || existing.getStatus() != 0) {
+            throw new BusinessException("该课程不在待审核状态，请勿重复操作");
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        int rows = courseMapper.update(null,
+                new LambdaUpdateWrapper<Course>()
+                        .eq(Course::getId, courseId)
+                        .eq(Course::getStatus, 0)
+                        .set(Course::getStatus, 2)
+                        .set(Course::getAuditRemark, remark)
+                        .set(Course::getAuditTime, now)
+                        .set(Course::getUpdateTime, now));
+        if (rows == 0) {
+            throw new BusinessException("该课程不在待审核状态，请勿重复操作");
+        }
+        return courseMapper.selectById(courseId);
     }
 
     /**

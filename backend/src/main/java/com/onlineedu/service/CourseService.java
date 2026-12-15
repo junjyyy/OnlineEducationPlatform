@@ -1,9 +1,6 @@
 package com.onlineedu.service;
 
-import com.onlineedu.dto.CourseCreateRequest;
-import com.onlineedu.dto.CourseDetailVO;
-import com.onlineedu.dto.CourseUpdateRequest;
-import com.onlineedu.dto.PageResult;
+import com.onlineedu.dto.*;
 import com.onlineedu.entity.Course;
 
 import java.util.List;
@@ -54,4 +51,13 @@ public interface CourseService {
 
     /** 老师删除自己的课程（只能删没有任何订单的课；有订单的只能下架） */
     void deleteCourse(Long teacherId, Long courseId);
+
+    /** 管理员：分页查全部课程（可按状态、标题关键词筛选） */
+    PageResult<AdminCourseVO> pageAdminCourses(long current, long size, Integer status, String keyword);
+
+    /** 管理员：审核通过待审核课程，状态改为已上架 */
+    Course approveCourse(Long courseId);
+
+    /** 管理员：驳回待审核课程，状态改为已下架并记录驳回原因 */
+    Course rejectCourse(Long courseId, String auditRemark);
 }

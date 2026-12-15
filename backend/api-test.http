@@ -2091,3 +2091,166 @@ Content-Type: application/json
   "certificate": "/uploads/avatar/cert.jpg",
   "description": "5年Java开发经验，主讲Java基础"
 }
+
+### 335. 管理员重新登录，保存 adminToken
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "phone": "13800000003",
+  "password": "123456"
+}
+
+> {% client.global.set("adminToken", response.body.data.token); %}
+
+### 336. 王老师重新登录，保存 teaToken
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "phone": "13800000002",
+  "password": "123456"
+}
+
+> {% client.global.set("teaToken", response.body.data.token); %}
+
+### 337. 小张重新登录，保存 zhangToken
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "phone": "13900001111",
+  "password": "123456"
+}
+
+> {% client.global.set("zhangToken", response.body.data.token); %}
+
+### 338. ⭐ 管理员查看待审核课程 → total=2，顺序是 26 在前、25 在后
+GET http://localhost:8080/api/admin/courses?status=0
+Authorization: Bearer {{adminToken}}
+
+### 339. 管理员查看全部课程（第1页，每页10条）→ total=25，pages=3
+GET http://localhost:8080/api/admin/courses?current=1&size=10
+Authorization: Bearer {{adminToken}}
+
+### 340. 只看已上架 → total=22
+GET http://localhost:8080/api/admin/courses?status=1&size=100
+Authorization: Bearer {{adminToken}}
+
+### 341. 只看已下架 → total=1（id=2 Python数据分析实战）
+GET http://localhost:8080/api/admin/courses?status=2
+Authorization: Bearer {{adminToken}}
+
+### 342. 待审核 + 标题搜 Java → total=1，记录是 id=25
+GET http://localhost:8080/api/admin/courses?status=0&keyword=Java
+Authorization: Bearer {{adminToken}}
+
+### 343. 王老师（TEACHER）查管理员课程列表 → HTTP 403
+GET http://localhost:8080/api/admin/courses
+Authorization: Bearer {{teaToken}}
+
+### 344. 不带 token → HTTP 401
+GET http://localhost:8080/api/admin/courses
+
+### 345. 小张（STUDENT）查管理员课程列表 → HTTP 403
+GET http://localhost:8080/api/admin/courses
+Authorization: Bearer {{zhangToken}}
+
+### 346. ⭐ 管理员通过课程 25 → 200，data.status=1，auditTime 不为 null
+PUT http://localhost:8080/api/admin/courses/25/approve
+Authorization: Bearer {{adminToken}}
+
+### 347. 游客查看课程 25 详情 → 应 200（通过后立刻对公众可见）
+GET http://localhost:8080/api/course/detail/25
+
+### 348. 管理员再看待审核 → total=1（只剩 id=26）
+GET http://localhost:8080/api/admin/courses?status=0
+Authorization: Bearer {{adminToken}}
+
+### 349. 重复通过课程 25 → 500「该课程不在待审核状态，请勿重复操作」
+PUT http://localhost:8080/api/admin/courses/25/approve
+Authorization: Bearer {{adminToken}}
+
+### 350. 驳回已经上架的课程 25 → 同样 500「该课程不在待审核状态，请勿重复操作」
+PUT http://localhost:8080/api/admin/courses/25/reject
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "auditRemark": "已经上架了还想驳回"
+}
+
+### 351. 王老师（TEACHER）调通过接口 → HTTP 403
+PUT http://localhost:8080/api/admin/courses/26/approve
+Authorization: Bearer {{teaToken}}
+
+### 352. 通过不存在的课程 99999 → 500「课程不存在」
+PUT http://localhost:8080/api/admin/courses/99999/approve
+Authorization: Bearer {{adminToken}}
+
+### 353. 驳回不存在的课程 99999（带原因）→ 500「课程不存在」
+PUT http://localhost:8080/api/admin/courses/99999/reject
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "auditRemark": "不存在"
+}
+
+### 354. 驳回课程 26 但不填原因 → 500「驳回时必须填写原因」
+PUT http://localhost:8080/api/admin/courses/26/reject
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "auditRemark": "   "
+}
+
+### 355. ⭐ 管理员驳回课程 26 → 200，data.status=2，auditRemark=课程简介为空，请补充后再提交
+PUT http://localhost:8080/api/admin/courses/26/reject
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "auditRemark": "课程简介为空，请补充后再提交"
+}
+
+### 356. 游客查看课程 26 详情 → 500「课程不存在或已下架」
+GET http://localhost:8080/api/course/detail/26
+
+### 357. 管理员看已下架/驳回列表 → total=2（id=2 和 id=26）
+GET http://localhost:8080/api/admin/courses?status=2
+Authorization: Bearer {{adminToken}}
+
+### 358. ⭐ 王老师看自己的已下架/驳回列表 → total=2；id=26 的 auditRemark 有值，id=2 的为 null
+GET http://localhost:8080/api/teacher/my-courses?status=2
+Authorization: Bearer {{teaToken}}
+
+### 359. ⭐ 王老师修改被驳回的课程 26（补充简介）→ 200，data.status=0，auditRemark 和 auditTime 都为 null
+PUT http://localhost:8080/api/teacher/course/26
+Authorization: Bearer {{teaToken}}
+Content-Type: application/json
+
+{
+  "description": "补充后的课程简介"
+}
+
+### 360. 管理员看待审核 → total=1（id=26 回来了，auditRemark=null）
+GET http://localhost:8080/api/admin/courses?status=0
+Authorization: Bearer {{adminToken}}
+
+### 361. ⭐ 王老师修改已上架的课程 25 → 200，data.status=0（退回重审），auditTime 清空为 null
+PUT http://localhost:8080/api/teacher/course/25
+Authorization: Bearer {{teaToken}}
+Content-Type: application/json
+
+{
+  "title": "Java 并发编程实战（修订版）"
+}
+
+### 362. 管理员看待审核 → total=2，恢复成最初的 25、26 两门
+GET http://localhost:8080/api/admin/courses?status=0
+Authorization: Bearer {{adminToken}}
+
+### 363. 游客再看课程 25 详情 → 又是 500「课程不存在或已下架」（已退回待审核）
+GET http://localhost:8080/api/course/detail/25

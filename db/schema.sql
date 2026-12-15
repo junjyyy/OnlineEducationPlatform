@@ -52,6 +52,8 @@ CREATE TABLE `course` (
   `description` text COMMENT '课程详细介绍',
   `status` tinyint NOT NULL DEFAULT '0' COMMENT '状态：0待审核 1已上架 2已下架',
   `is_hot` tinyint NOT NULL DEFAULT '0' COMMENT '是否热门推荐：1是 0否',
+  `audit_remark` varchar(255) DEFAULT NULL COMMENT '审核备注（驳回原因）',
+  `audit_time` datetime DEFAULT NULL COMMENT '最近一次审核时间',
   `create_time` datetime DEFAULT NULL COMMENT '创建时间',
   `update_time` datetime DEFAULT NULL COMMENT '修改时间',
   PRIMARY KEY (`id`),

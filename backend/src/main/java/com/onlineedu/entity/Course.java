@@ -34,6 +34,12 @@ public class Course {
     /** 0普通 1热门 */
     private Integer isHot;
 
+    /** 审核备注（驳回原因）；重新提交或审核通过后为 null */
+    private String auditRemark;
+
+    /** 最近一次审核时间 */
+    private LocalDateTime auditTime;
+
     private LocalDateTime createTime;
 
     private LocalDateTime updateTime;
