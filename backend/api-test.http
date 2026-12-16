@@ -3098,3 +3098,82 @@ PUT http://localhost:8080/api/admin/courses/3/hot
 ### 500. 管理员取消已下架的课程2 的热门标签 → 200，data.isHot=0，status 仍为 2
 DELETE http://localhost:8080/api/admin/courses/2/hot
 Authorization: Bearer {{adminToken}}
+
+### 501. 管理员登录，保存 adminToken
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "phone": "13800000003",
+  "password": "123456"
+}
+
+> {% client.global.set("adminToken", response.body.data.token); %}
+
+### 502. 清理上一步遗留的「测试Banner」（id=5）→ 200
+DELETE http://localhost:8080/api/admin/banners/5
+Authorization: Bearer {{adminToken}}
+
+### 503. 清理上一步遗留的「上传图片的Banner」（id=7）→ 200，磁盘上的图片也会被删掉
+DELETE http://localhost:8080/api/admin/banners/7
+Authorization: Bearer {{adminToken}}
+
+### 504. 确认 Banner 恢复为 4 条（id=1,2,3,4），uploads/banner 目录应为空
+GET http://localhost:8080/api/admin/banners
+Authorization: Bearer {{adminToken}}
+
+### 505. 王老师登录，保存 teaToken
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "phone": "13800000002",
+  "password": "123456"
+}
+
+> {% client.global.set("teaToken", response.body.data.token); %}
+
+### 506. 小张登录，保存 zhangToken
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "phone": "13900001111",
+  "password": "123456"
+}
+
+> {% client.global.set("zhangToken", response.body.data.token); %}
+
+### 507. ⭐ 管理员看统计概览 → 200，
+GET http://localhost:8080/api/admin/stats/overview
+Authorization: Bearer {{adminToken}}
+
+### 508. 王老师（TEACHER）看概览 → HTTP 403
+GET http://localhost:8080/api/admin/stats/overview
+Authorization: Bearer {{teaToken}}
+
+### 509. 小张（STUDENT）看概览 → HTTP 403
+GET http://localhost:8080/api/admin/stats/overview
+Authorization: Bearer {{zhangToken}}
+
+### 510. 不带 token 看概览 → HTTP 401
+GET http://localhost:8080/api/admin/stats/overview
+
+### 511. ⭐ 课程分类分布 → 200，4 条
+GET http://localhost:8080/api/admin/stats/course-distribution
+Authorization: Bearer {{adminToken}}
+
+### 512. ⭐ 学习数据统计 → 200
+GET http://localhost:8080/api/admin/stats/learning
+Authorization: Bearer {{adminToken}}
+
+### 513. 王老师看学习统计 → HTTP 403
+GET http://localhost:8080/api/admin/stats/learning
+Authorization: Bearer {{teaToken}}
+
+### 514. 小张看分类分布 → HTTP 403
+GET http://localhost:8080/api/admin/stats/course-distribution
+Authorization: Bearer {{zhangToken}}
+
+### 515. 不带 token 看学习统计 → HTTP 401
+GET http://localhost:8080/api/admin/stats/learning

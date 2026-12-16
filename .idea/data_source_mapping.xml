@@ -5,6 +5,7 @@
     <file url="file://$PROJECT_DIR$/backend/src/main/java/com/onlineedu/mapper/CourseGradeMapper.java" value="485bb1bc-be8e-41b5-b832-e024cfe90895" />
     <file url="file://$PROJECT_DIR$/backend/src/main/java/com/onlineedu/mapper/CourseMapper.java" value="485bb1bc-be8e-41b5-b832-e024cfe90895" />
     <file url="file://$PROJECT_DIR$/backend/src/main/java/com/onlineedu/mapper/OrderMapper.java" value="485bb1bc-be8e-41b5-b832-e024cfe90895" />
+    <file url="file://$PROJECT_DIR$/backend/src/main/java/com/onlineedu/mapper/StatsMapper.java" value="485bb1bc-be8e-41b5-b832-e024cfe90895" />
     <file url="file://$PROJECT_DIR$/backend/src/main/java/com/onlineedu/mapper/TeacherApplyMapper.java" value="485bb1bc-be8e-41b5-b832-e024cfe90895" />
   </component>
 </project>
