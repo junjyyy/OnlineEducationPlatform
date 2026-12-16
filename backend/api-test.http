@@ -3177,3 +3177,86 @@ Authorization: Bearer {{zhangToken}}
 
 ### 515. 不带 token 看学习统计 → HTTP 401
 GET http://localhost:8080/api/admin/stats/learning
+
+### 516. 管理员登录，保存 adminToken
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "phone": "13800000003",
+  "password": "123456"
+}
+
+> {% client.global.set("adminToken", response.body.data.token); %}
+
+### 517. 王老师登录，保存 teaToken
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "phone": "13800000002",
+  "password": "123456"
+}
+
+> {% client.global.set("teaToken", response.body.data.token); %}
+
+### 518. 小张登录，保存 zhangToken
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "phone": "13900001111",
+  "password": "123456"
+}
+
+> {% client.global.set("zhangToken", response.body.data.token); %}
+
+### 519. ⭐ 注册趋势（默认最近 30 天）→ 200，共 30 条，第一条 2026-11-17，最后一条 2026-12-16，全部 registerCount=0
+GET http://localhost:8080/api/admin/stats/register-trend
+Authorization: Bearer {{adminToken}}
+
+### 520. ⭐ 营收趋势（默认最近 30 天）→ 200，共 30 条，第一条 2026-11-17，最后一条 2026-12-16
+GET http://localhost:8080/api/admin/stats/revenue-trend
+Authorization: Bearer {{adminToken}}
+
+### 521. 注册趋势最近 90 天 → 共 90 条，第一条 2026-09-18；只有 2026-11-13 是 2，其余 0
+GET http://localhost:8080/api/admin/stats/register-trend?days=90
+Authorization: Bearer {{adminToken}}
+
+### 522. 注册趋势最近 120 天 → 共 120 条，第一条 2026-08-19；2026-09-10=3、2026-11-13=2
+GET http://localhost:8080/api/admin/stats/register-trend?days=120
+Authorization: Bearer {{adminToken}}
+
+### 523. 营收趋势最近 90 天 → 共 90 条；2026-11-23 订单1金额 99.90、2026-11-25 订单1金额 129.00，其余 0
+GET http://localhost:8080/api/admin/stats/revenue-trend?days=90
+Authorization: Bearer {{adminToken}}
+
+### 524. 营收趋势最近 1 天（今天）→ 共 1 条：date=2026-12-16，orderCount=0，amount=0
+GET http://localhost:8080/api/admin/stats/revenue-trend?days=1
+Authorization: Bearer {{adminToken}}
+
+### 525. days=0（应被夹到 1）→ 只有今天 1 条
+GET http://localhost:8080/api/admin/stats/register-trend?days=0
+Authorization: Bearer {{adminToken}}
+
+### 526. days=-5（应被夹到 1）→ 只有今天 1 条
+GET http://localhost:8080/api/admin/stats/revenue-trend?days=-5
+Authorization: Bearer {{adminToken}}
+
+### 527. days=99999（应被夹到 365）→ 共 365 条，第一条 2025-12-17，最后一条 2026-12-16
+GET http://localhost:8080/api/admin/stats/register-trend?days=99999
+Authorization: Bearer {{adminToken}}
+
+### 528. 王老师（TEACHER）看注册趋势 → HTTP 403
+GET http://localhost:8080/api/admin/stats/register-trend
+Authorization: Bearer {{teaToken}}
+
+### 529. 小张（STUDENT）看营收趋势 → HTTP 403
+GET http://localhost:8080/api/admin/stats/revenue-trend
+Authorization: Bearer {{zhangToken}}
+
+### 530. 不带 token 看注册趋势 → HTTP 401
+GET http://localhost:8080/api/admin/stats/register-trend
+
+### 531. 不带 token 看营收趋势 → HTTP 401
+GET http://localhost:8080/api/admin/stats/revenue-trend

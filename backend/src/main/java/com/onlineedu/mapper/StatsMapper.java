@@ -1,11 +1,11 @@
 package com.onlineedu.mapper;
 
-import com.onlineedu.dto.CategoryStatVO;
-import com.onlineedu.dto.LearningStatsVO;
-import com.onlineedu.dto.OverviewVO;
+import com.onlineedu.dto.*;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -58,4 +58,36 @@ public interface StatsMapper {
             FROM study_record
             """)
     LearningStatsVO selectLearningStats();
+
+    /**
+     * 注册趋势：按天统计新注册人数
+     * 只返回“有数据的日期”，没有注册的日期由 Service 补 0
+     */
+    @Select("""
+            SELECT DATE(create_time) AS date,
+                   COUNT(*) AS register_count
+            FROM `user`
+            WHERE create_time >= #{start} AND create_time < #{end}
+            GROUP BY DATE(create_time)
+            ORDER BY date ASC
+            """)
+    List<RegisterTrendVO> selectRegisterTrend(@Param("start") LocalDateTime start,
+                                              @Param("end") LocalDateTime end);
+
+    /**
+     * 营收趋势：按“支付日期”统计订单数和金额，只算 status=1（已支付未退款）
+     * 只返回“有数据的日期”，没有支付记录的日期由 Service 补 0
+     */
+    @Select("""
+            SELECT DATE(pay_time) AS date,
+                   COUNT(*) AS order_count,
+                   COALESCE(SUM(amount), 0) AS amount
+            FROM orders
+            WHERE status = 1
+              AND pay_time >= #{start} AND pay_time < #{end}
+            GROUP BY DATE(pay_time)
+            ORDER BY date ASC
+            """)
+    List<RevenueTrendVO> selectRevenueTrend(@Param("start") LocalDateTime start,
+                                            @Param("end") LocalDateTime end);
 }
