@@ -124,4 +124,16 @@ public class AdminController {
                                             @RequestBody @Valid RefundRequest request) {
         return Result.success(orderService.refundOrder(id, request.getRefundReason()));
     }
+
+    /** 管理员：把已上架课程设为热门推荐 */
+    @PutMapping("/courses/{id}/hot")
+    public Result<Course> markHot(@PathVariable Long id) {
+        return Result.success(courseService.markCourseHot(id));
+    }
+
+    /** 管理员：取消课程的热门推荐 */
+    @DeleteMapping("/courses/{id}/hot")
+    public Result<Course> unmarkHot(@PathVariable Long id) {
+        return Result.success(courseService.unmarkCourseHot(id));
+    }
 }

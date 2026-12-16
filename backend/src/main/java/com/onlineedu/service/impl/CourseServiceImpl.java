@@ -327,6 +327,54 @@ public class CourseServiceImpl implements CourseService {
         return courseMapper.selectById(courseId);
     }
 
+    @Override
+    public Course markCourseHot(Long courseId) {
+        if (courseId == null || courseId <= 0) {
+            throw new BusinessException("课程不存在");
+        }
+        Course existing = courseMapper.selectById(courseId);
+        if (existing == null) {
+            throw new BusinessException("课程不存在");
+        }
+        // 只有已上架的课程才能被推荐给学生
+        if (existing.getStatus() == null || existing.getStatus() != 1) {
+            throw new BusinessException("只有已上架的课程才能设为热门推荐");
+        }
+        if (existing.getIsHot() != null && existing.getIsHot() == 1) {
+            throw new BusinessException("该课程已是热门推荐");
+        }
+
+        // 只改 isHot 和 updateTime：不碰 status，所以不会把课打回待审核
+        Course patch = new Course();
+        patch.setId(courseId);
+        patch.setIsHot(1);
+        patch.setUpdateTime(LocalDateTime.now());
+        courseMapper.updateById(patch);
+        return courseMapper.selectById(courseId);
+    }
+
+    @Override
+    public Course unmarkCourseHot(Long courseId) {
+        if (courseId == null || courseId <= 0) {
+            throw new BusinessException("课程不存在");
+        }
+        Course existing = courseMapper.selectById(courseId);
+        if (existing == null) {
+            throw new BusinessException("课程不存在");
+        }
+        // 取消热门不限制课程状态：已下架的课也能把旧的热门标签清掉
+        if (existing.getIsHot() == null || existing.getIsHot() != 1) {
+            throw new BusinessException("该课程不是热门推荐");
+        }
+
+        Course patch = new Course();
+        patch.setId(courseId);
+        patch.setIsHot(0);
+        patch.setUpdateTime(LocalDateTime.now());
+        courseMapper.updateById(patch);
+        return courseMapper.selectById(courseId);
+    }
+
     /**
      * 构造查询条件：所有"查课程"的地方共用，改一处即可全局生效
      */

@@ -2798,3 +2798,303 @@ Authorization: Bearer {{adminToken}}
 ### 449. 小张「我的课程」→ data=[]（测试订单已清理）
 GET http://localhost:8080/api/study/my-courses
 Authorization: Bearer {{zhangToken}}
+
+### 450. 管理员登录，保存 adminToken
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "phone": "13800000003",
+  "password": "123456"
+}
+
+> {% client.global.set("adminToken", response.body.data.token); %}
+
+### 451. 王老师登录，保存 teaToken
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "phone": "13800000002",
+  "password": "123456"
+}
+
+> {% client.global.set("teaToken", response.body.data.token); %}
+
+### 452. 小张登录，保存 zhangToken
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "phone": "13900001111",
+  "password": "123456"
+}
+
+> {% client.global.set("zhangToken", response.body.data.token); %}
+
+### 453. ⭐ 管理员查看全部 Banner → 200，4 条（id 1、2、3、4），第 4 条 status=0
+GET http://localhost:8080/api/admin/banners
+Authorization: Bearer {{adminToken}}
+
+### 454. 游客看公开 Banner → 200，3 条（id=4 被 status=0 过滤）
+GET http://localhost:8080/api/banner/list
+
+### 455. ⭐ 新增 Banner「测试Banner」sort=10 → 200，记下 id 到 banId；status 应为 1
+POST http://localhost:8080/api/admin/banners
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "title": "测试Banner",
+  "imageUrl": "/images/banner1.jpg",
+  "linkUrl": "/course/detail/1",
+  "sort": 10
+}
+
+> {% client.global.set("banId", response.body.data.id); %}
+
+### 456. 新增不填图片地址 → 500「请上传或填写图片地址」
+POST http://localhost:8080/api/admin/banners
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "title": "没有图片",
+  "sort": 1
+}
+
+### 457. 新增标题为空白 → 500「标题不能为空」
+POST http://localhost:8080/api/admin/banners
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "title": "   ",
+  "imageUrl": "/images/banner1.jpg",
+  "sort": 1
+}
+
+### 458. 新增 sort=-1 → 500「排序号不能小于 0」
+POST http://localhost:8080/api/admin/banners
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "title": "负数排序",
+  "imageUrl": "/images/banner1.jpg",
+  "sort": -1
+}
+
+### 459. ⭐ 修改 banId：标题改「测试Banner-改」、sort=0、linkUrl 传空串 → 200，data.linkUrl=null，status 不变
+PUT http://localhost:8080/api/admin/banners/{{banId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "title": "测试Banner-改",
+  "imageUrl": "/images/banner1.jpg",
+  "linkUrl": "",
+  "sort": 0
+}
+
+### 460. 管理员看全部 Banner → 5 条，第 1 条应是 banId（sort=0 排最前）
+GET http://localhost:8080/api/admin/banners
+Authorization: Bearer {{adminToken}}
+
+### 461. 游客看公开 Banner → 4 条，第 1 条是 banId
+GET http://localhost:8080/api/banner/list
+
+### 462. 停用 banId → 200，data.status=0
+PUT http://localhost:8080/api/admin/banners/{{banId}}/disable
+Authorization: Bearer {{adminToken}}
+
+### 463. 再停用一次 → 500「该 Banner 已停用」
+PUT http://localhost:8080/api/admin/banners/{{banId}}/disable
+Authorization: Bearer {{adminToken}}
+
+### 464. 游客看公开 Banner → 又变回 3 条（banId 被过滤）
+GET http://localhost:8080/api/banner/list
+
+### 465. 启用 banId → 200，data.status=1
+PUT http://localhost:8080/api/admin/banners/{{banId}}/enable
+Authorization: Bearer {{adminToken}}
+
+### 466. 游客看公开 Banner → 4 条
+GET http://localhost:8080/api/banner/list
+
+### 467. 上传 Banner 图片 → 200，data 是 /uploads/banner/xxx.jpg，保存到 banImg
+POST http://localhost:8080/api/admin/banners/image
+Authorization: Bearer {{adminToken}}
+Content-Type: multipart/form-data; boundary=WebAppBoundary
+
+--WebAppBoundary
+Content-Disposition: form-data; name="file"; filename="test.jpg"
+Content-Type: image/jpeg
+
+< ./test.jpg
+--WebAppBoundary--
+
+> {% client.global.set("banImg", response.body.data); %}
+
+### 468. 用刚上传的图片新增 Banner → 200，记下 id 到 banImgId
+POST http://localhost:8080/api/admin/banners
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "title": "上传图片的Banner",
+  "imageUrl": "{{banImg}}",
+  "linkUrl": "/course/detail/1",
+  "sort": 20
+}
+
+> {% client.global.set("banImgId", response.body.data.id); %}
+
+### 469. 浏览器/HTTP 直接访问这张图片 → 应 200（能看到图片内容）
+GET http://localhost:8080{{banImg}}
+
+### 470. 上传 hack.txt（不是图片）→ 500「不支持 .txt 格式，图片只支持 jpg、jpeg、png、gif、webp」
+POST http://localhost:8080/api/admin/banners/image
+Authorization: Bearer {{adminToken}}
+Content-Type: multipart/form-data; boundary=WebAppBoundary
+
+--WebAppBoundary
+Content-Disposition: form-data; name="file"; filename="hack.txt"
+Content-Type: text/plain
+
+< ./hack.txt
+--WebAppBoundary--
+
+### 471. 王老师（TEACHER）上传 Banner 图片 → HTTP 403
+POST http://localhost:8080/api/admin/banners/image
+Authorization: Bearer {{teaToken}}
+Content-Type: multipart/form-data; boundary=WebAppBoundary
+
+--WebAppBoundary
+Content-Disposition: form-data; name="file"; filename="test.jpg"
+Content-Type: image/jpeg
+
+< ./test.jpg
+--WebAppBoundary--
+
+### 472. 不带 token 上传 → HTTP 401
+POST http://localhost:8080/api/admin/banners/image
+Content-Type: multipart/form-data; boundary=WebAppBoundary
+
+--WebAppBoundary
+Content-Disposition: form-data; name="file"; filename="test.jpg"
+Content-Type: image/jpeg
+
+< ./test.jpg
+--WebAppBoundary--
+
+### 473. 管理员看全部 Banner → 6 条
+GET http://localhost:8080/api/admin/banners
+Authorization: Bearer {{adminToken}}
+
+### 474. 游客看公开 Banner → 5 条
+GET http://localhost:8080/api/banner/list
+
+### 475. 删除 banId → 200
+DELETE http://localhost:8080/api/admin/banners/{{banId}}
+Authorization: Bearer {{adminToken}}
+
+### 476. 再删一次 → 500「Banner 不存在」
+DELETE http://localhost:8080/api/admin/banners/{{banId}}
+Authorization: Bearer {{adminToken}}
+
+### 477. ⭐ 删除 banImgId（上传图片的那个）→ 200；磁盘文件也应被清理
+DELETE http://localhost:8080/api/admin/banners/{{banImgId}}
+Authorization: Bearer {{adminToken}}
+
+### 478. 管理员看全部 Banner → 恢复成 4 条（id 1、2、3、4）
+GET http://localhost:8080/api/admin/banners
+Authorization: Bearer {{adminToken}}
+
+### 479. 游客看公开 Banner → 3 条
+GET http://localhost:8080/api/banner/list
+
+### 480. 修改不存在的 Banner 99999 → 500「Banner 不存在」
+PUT http://localhost:8080/api/admin/banners/99999
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "title": "幽灵",
+  "imageUrl": "/images/banner1.jpg",
+  "sort": 1
+}
+
+### 481. 停用不存在的 99999 → 500「Banner 不存在」
+PUT http://localhost:8080/api/admin/banners/99999/disable
+Authorization: Bearer {{adminToken}}
+
+### 482. 删除不存在的 99999 → 500「Banner 不存在」
+DELETE http://localhost:8080/api/admin/banners/99999
+Authorization: Bearer {{adminToken}}
+
+### 483. 王老师（TEACHER）删除 Banner → HTTP 403
+DELETE http://localhost:8080/api/admin/banners/1
+Authorization: Bearer {{teaToken}}
+
+### 484. 小张（STUDENT）启用 Banner → HTTP 403
+PUT http://localhost:8080/api/admin/banners/1/enable
+Authorization: Bearer {{zhangToken}}
+
+### 485. 不带 token 删除 Banner → HTTP 401
+DELETE http://localhost:8080/api/admin/banners/1
+
+### 486. 公开热门基线 → 200，只有 1 条：id=1（课程2 虽 isHot=1 但已下架，不出现）
+GET http://localhost:8080/api/course/hot
+
+### 487. ⭐ 管理员把课程3 设为热门 → 200，data.isHot=1，data.status 仍是 1
+PUT http://localhost:8080/api/admin/courses/3/hot
+Authorization: Bearer {{adminToken}}
+
+### 488. 公开热门 → 200，2 条（id=1 和 id=3，顺序按 createTime 倒序，不用管先后）
+GET http://localhost:8080/api/course/hot
+
+### 489. 游客看课程3 详情 → 仍是 200（标记热门不影响课程状态、不退回审核）
+GET http://localhost:8080/api/course/detail/3
+
+### 490. 再把课程3 设为热门 → 500「该课程已是热门推荐」
+PUT http://localhost:8080/api/admin/courses/3/hot
+Authorization: Bearer {{adminToken}}
+
+### 491. 把待审核的课程25 设为热门 → 500「只有已上架的课程才能设为热门推荐」
+PUT http://localhost:8080/api/admin/courses/25/hot
+Authorization: Bearer {{adminToken}}
+
+### 492. 取消课程3 的热门 → 200，data.isHot=0，status 仍是 1
+DELETE http://localhost:8080/api/admin/courses/3/hot
+Authorization: Bearer {{adminToken}}
+
+### 493. 公开热门 → 又只有 1 条 id=1
+GET http://localhost:8080/api/course/hot
+
+### 494. 再取消一次课程3 → 500「该课程不是热门推荐」
+DELETE http://localhost:8080/api/admin/courses/3/hot
+Authorization: Bearer {{adminToken}}
+
+### 495. 把不存在的课程99999 设为热门 → 500「课程不存在」
+PUT http://localhost:8080/api/admin/courses/99999/hot
+Authorization: Bearer {{adminToken}}
+
+### 496. 取消不存在课程的热门 → 500「课程不存在」
+DELETE http://localhost:8080/api/admin/courses/99999/hot
+Authorization: Bearer {{adminToken}}
+
+### 497. 王老师（TEACHER）设热门 → HTTP 403
+PUT http://localhost:8080/api/admin/courses/3/hot
+Authorization: Bearer {{teaToken}}
+
+### 498. 小张（STUDENT）取消热门 → HTTP 403
+DELETE http://localhost:8080/api/admin/courses/1/hot
+Authorization: Bearer {{zhangToken}}
+
+### 499. 不带 token 设热门 → HTTP 401
+PUT http://localhost:8080/api/admin/courses/3/hot
+
+### 500. 管理员取消已下架的课程2 的热门标签 → 200，data.isHot=0，status 仍为 2
+DELETE http://localhost:8080/api/admin/courses/2/hot
+Authorization: Bearer {{adminToken}}

@@ -60,4 +60,10 @@ public interface CourseService {
 
     /** 管理员：驳回待审核课程，状态改为已下架并记录驳回原因 */
     Course rejectCourse(Long courseId, String auditRemark);
+
+    /** 管理员：把已上架课程设为热门推荐（只改 isHot，不改 status，不退回审核） */
+    Course markCourseHot(Long courseId);
+
+    /** 管理员：取消课程的热门推荐（不限制课程状态，方便清理已下架课程的热门标签） */
+    Course unmarkCourseHot(Long courseId);
 }
