@@ -7,6 +7,7 @@ import com.onlineedu.entity.Course;
 import com.onlineedu.entity.CourseCategory;
 import com.onlineedu.service.CourseCategoryService;
 import com.onlineedu.service.CourseService;
+import com.onlineedu.service.OrderService;
 import com.onlineedu.service.TeacherService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +26,7 @@ public class AdminController {
     private final TeacherService teacherService;
     private final CourseService courseService;
     private final CourseCategoryService courseCategoryService;
+    private final OrderService orderService;
 
     /** 教师申请列表（分页，可按状态筛选） */
     @GetMapping("/teacher-applies")
@@ -98,5 +100,21 @@ public class AdminController {
     public Result<Void> deleteCategory(@PathVariable Long id) {
         courseCategoryService.deleteCategory(id);
         return Result.success();
+    }
+
+    /** 管理员查看订单列表：分页 + 可选状态/关键词筛选 */
+    @GetMapping("/orders")
+    public Result<PageResult<AdminOrderVO>> orders(
+            @RequestParam(defaultValue = "1") long current,
+            @RequestParam(defaultValue = "10") long size,
+            @RequestParam(required = false) Integer status,
+            @RequestParam(required = false) String keyword) {
+        return Result.success(orderService.pageAdminOrders(current, size, status, keyword));
+    }
+
+    /** 管理员查看单个订单详情 */
+    @GetMapping("/orders/{id}")
+    public Result<AdminOrderVO> orderDetail(@PathVariable Long id) {
+        return Result.success(orderService.getAdminOrderDetail(id));
     }
 }

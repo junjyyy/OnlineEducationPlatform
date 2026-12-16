@@ -2,17 +2,22 @@ package com.onlineedu.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.onlineedu.common.BusinessException;
+import com.onlineedu.dto.AdminOrderVO;
+import com.onlineedu.dto.PageResult;
 import com.onlineedu.entity.Course;
 import com.onlineedu.entity.Order;
 import com.onlineedu.mapper.CourseMapper;
 import com.onlineedu.mapper.OrderMapper;
 import com.onlineedu.service.OrderService;
 import com.onlineedu.util.OrderNoUtil;
+import com.onlineedu.util.PhoneUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
 
@@ -159,5 +164,36 @@ public class OrderServiceImpl implements OrderService {
         log.info("用户 {} 支付成功，订单号 {}，金额 {}，方式 MOCK",
                 userId, paid.getOrderNo(), paid.getAmount());
         return paid;
+    }
+
+    @Override
+    public PageResult<AdminOrderVO> pageAdminOrders(long current, long size,
+                                                    Integer status, String keyword) {
+        long safeCurrent = Math.max(current, 1);
+        long safeSize = Math.min(Math.max(size, 1), 50);
+        // 空串/全空格视为"没搜"；有内容就 trim 后传给 SQL
+        String kw = StringUtils.hasText(keyword) ? keyword.trim() : null;
+
+        Page<AdminOrderVO> page = new Page<>(safeCurrent, safeSize);
+        orderMapper.selectAdminOrderPage(page, status, kw);
+
+        // 学员手机号脱敏：管理端也只显示 138****0001
+        for (AdminOrderVO vo : page.getRecords()) {
+            vo.setStudentPhone(PhoneUtil.mask(vo.getStudentPhone()));
+        }
+        return PageResult.of(page);
+    }
+
+    @Override
+    public AdminOrderVO getAdminOrderDetail(Long id) {
+        if (id == null || id <= 0) {
+            throw new BusinessException("订单不存在");
+        }
+        AdminOrderVO vo = orderMapper.selectAdminOrderById(id);
+        if (vo == null) {
+            throw new BusinessException("订单不存在");
+        }
+        vo.setStudentPhone(PhoneUtil.mask(vo.getStudentPhone()));
+        return vo;
     }
 }

@@ -2442,3 +2442,137 @@ Authorization: Bearer {{adminToken}}
 ### 388. 管理员查分类 → 恢复为 4 条：Java开发1、Python开发2、前端开发3、英语学习4
 GET http://localhost:8080/api/admin/categories
 Authorization: Bearer {{adminToken}}
+
+### 389. 管理员重新登录，保存 adminToken
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "phone": "13800000003",
+  "password": "123456"
+}
+
+> {% client.global.set("adminToken", response.body.data.token); %}
+
+### 390. 王老师重新登录，保存 teaToken
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "phone": "13800000002",
+  "password": "123456"
+}
+
+> {% client.global.set("teaToken", response.body.data.token); %}
+
+### 391. 小张重新登录，保存 zhangToken
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "phone": "13900001111",
+  "password": "123456"
+}
+
+> {% client.global.set("zhangToken", response.body.data.token); %}
+
+### 392. ⭐ 管理员查看全部订单 → 200，total=2，第 1 条 id=5，第 2 条 id=3
+GET http://localhost:8080/api/admin/orders
+Authorization: Bearer {{adminToken}}
+
+### 393. 只看已支付 status=1 → total=2
+GET http://localhost:8080/api/admin/orders?status=1
+Authorization: Bearer {{adminToken}}
+
+### 394. 只看待支付 status=0 → total=0，records=[]
+GET http://localhost:8080/api/admin/orders?status=0
+Authorization: Bearer {{adminToken}}
+
+### 395. 只看已取消 status=2 → total=0
+GET http://localhost:8080/api/admin/orders?status=2
+Authorization: Bearer {{adminToken}}
+
+### 396. 只看已退款 status=3 → total=0
+GET http://localhost:8080/api/admin/orders?status=3
+Authorization: Bearer {{adminToken}}
+
+### 397. 关键词 Python（命中课程标题）→ total=1，id=5
+GET http://localhost:8080/api/admin/orders?keyword=Python
+Authorization: Bearer {{adminToken}}
+
+### 398. 关键词 小明（命中学员昵称）→ total=2
+GET http://localhost:8080/api/admin/orders?keyword=小明
+Authorization: Bearer {{adminToken}}
+
+### 399. 关键词 20261123（命中订单号）→ total=1，id=3
+GET http://localhost:8080/api/admin/orders?keyword=20261123
+Authorization: Bearer {{adminToken}}
+
+### 400. 关键词 不存在xyz → total=0，records=[]
+GET http://localhost:8080/api/admin/orders?keyword=不存在xyz
+Authorization: Bearer {{adminToken}}
+
+### 401. 第 1 页每页 1 条 → total=2，pages=2，records 只有 1 条 id=5
+GET http://localhost:8080/api/admin/orders?current=1&size=1
+Authorization: Bearer {{adminToken}}
+
+### 402. 第 2 页每页 1 条 → total=2，records 只有 1 条 id=3
+GET http://localhost:8080/api/admin/orders?current=2&size=1
+Authorization: Bearer {{adminToken}}
+
+### 403. ⭐ 管理员查看订单 3 详情 → 200，字段同列表里的订单 3
+GET http://localhost:8080/api/admin/orders/3
+Authorization: Bearer {{adminToken}}
+
+### 404. 查不存在的订单 99999 → 500「订单不存在」
+GET http://localhost:8080/api/admin/orders/99999
+Authorization: Bearer {{adminToken}}
+
+### 405. 订单 id 为 0 → 500「订单不存在」
+GET http://localhost:8080/api/admin/orders/0
+Authorization: Bearer {{adminToken}}
+
+### 406. 王老师（TEACHER）查订单列表 → HTTP 403
+GET http://localhost:8080/api/admin/orders
+Authorization: Bearer {{teaToken}}
+
+### 407. 小张（STUDENT）查订单列表 → HTTP 403
+GET http://localhost:8080/api/admin/orders
+Authorization: Bearer {{zhangToken}}
+
+### 408. 不带 token 查订单列表 → HTTP 401
+GET http://localhost:8080/api/admin/orders
+
+### 409. 王老师查订单详情 → HTTP 403
+GET http://localhost:8080/api/admin/orders/3
+Authorization: Bearer {{teaToken}}
+
+### 410. 小张查订单详情 → HTTP 403
+GET http://localhost:8080/api/admin/orders/3
+Authorization: Bearer {{zhangToken}}
+
+### 411. 不带 token 查订单详情 → HTTP 401
+GET http://localhost:8080/api/admin/orders/3
+
+### 412. 小张给课程1下单（还没支付）→ 200，data.status=0，记下 id 到 zId
+POST http://localhost:8080/api/order/create
+Authorization: Bearer {{zhangToken}}
+Content-Type: application/json
+
+{
+  "courseId": 1
+}
+
+> {% client.global.set("zId", response.body.data.id); %}
+
+### 413. ⭐ 管理员看待支付订单 → total=1，record.id=zId，studentName=小张，phone=139****1111，payType/payTime 都是 null
+GET http://localhost:8080/api/admin/orders?status=0
+Authorization: Bearer {{adminToken}}
+
+### 414. 关键词 小张 → total=1（只有这条待支付订单）
+GET http://localhost:8080/api/admin/orders?keyword=小张
+Authorization: Bearer {{adminToken}}
+
+### 415. 管理员看这条待支付订单详情 → 200，amount=99.90，status=0，payType=null，tradeNo=null，payTime=null
+GET http://localhost:8080/api/admin/orders/{{zId}}
+Authorization: Bearer {{adminToken}}

@@ -1,6 +1,9 @@
 package com.onlineedu.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.onlineedu.dto.AdminOrderVO;
 import com.onlineedu.dto.ClassStudentVO;
 import com.onlineedu.dto.MyCourseVO;
 import com.onlineedu.entity.Order;
@@ -66,4 +69,48 @@ public interface OrderMapper extends BaseMapper<Order> {
             ORDER BY o.pay_time DESC, o.id DESC
             """)
     List<ClassStudentVO> selectClassStudents(@Param("courseId") Long courseId);
+
+    /**
+     * 管理员分页查订单：
+     * - status 为 null 查全部状态；传了才按状态筛
+     * - keyword 为 null 不搜索；否则在订单号 / 课程标题 / 学员昵称里模糊匹配
+     * - 用 LEFT JOIN 保留历史订单，不因关联数据缺失而丢行
+     */
+    @Select("""
+            SELECT o.*,
+                   u.nickname AS student_name,
+                   u.phone    AS student_phone,
+                   c.title    AS course_title,
+                   t.nickname AS teacher_name,
+                   c.status   AS course_status
+            FROM orders o
+            LEFT JOIN `user` u ON u.id = o.user_id
+            LEFT JOIN course c ON c.id = o.course_id
+            LEFT JOIN `user` t ON t.id = c.teacher_id
+            WHERE (#{status} IS NULL OR o.status = #{status})
+              AND (#{keyword} IS NULL
+                   OR o.order_no LIKE CONCAT('%', #{keyword}, '%')
+                   OR c.title    LIKE CONCAT('%', #{keyword}, '%')
+                   OR u.nickname LIKE CONCAT('%', #{keyword}, '%'))
+            ORDER BY o.create_time DESC, o.id DESC
+            """)
+    IPage<AdminOrderVO> selectAdminOrderPage(Page<AdminOrderVO> page,
+                                             @Param("status") Integer status,
+                                             @Param("keyword") String keyword);
+
+    /** 管理员查单个订单详情（同列表的字段，只是多一个 id 条件） */
+    @Select("""
+            SELECT o.*,
+                   u.nickname AS student_name,
+                   u.phone    AS student_phone,
+                   c.title    AS course_title,
+                   t.nickname AS teacher_name,
+                   c.status   AS course_status
+            FROM orders o
+            LEFT JOIN `user` u ON u.id = o.user_id
+            LEFT JOIN course c ON c.id = o.course_id
+            LEFT JOIN `user` t ON t.id = c.teacher_id
+            WHERE o.id = #{id}
+            """)
+    AdminOrderVO selectAdminOrderById(@Param("id") Long id);
 }

@@ -1,5 +1,7 @@
 package com.onlineedu.service;
 
+import com.onlineedu.dto.AdminOrderVO;
+import com.onlineedu.dto.PageResult;
 import com.onlineedu.entity.Order;
 
 public interface OrderService {
@@ -20,4 +22,10 @@ public interface OrderService {
      * @return 支付后的订单
      */
     Order pay(Long userId, Long orderId);
+
+    /** 管理员：分页查询订单，可按状态、关键词筛选 */
+    PageResult<AdminOrderVO> pageAdminOrders(long current, long size, Integer status, String keyword);
+
+    /** 管理员：查单个订单详情 */
+    AdminOrderVO getAdminOrderDetail(Long id);
 }
