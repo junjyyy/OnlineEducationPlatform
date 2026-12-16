@@ -28,4 +28,7 @@ public interface OrderService {
 
     /** 管理员：查单个订单详情 */
     AdminOrderVO getAdminOrderDetail(Long id);
+
+    /** 管理员：对已支付订单退款，记录原因和时间，返回更新后的订单详情 */
+    AdminOrderVO refundOrder(Long orderId, String refundReason);
 }

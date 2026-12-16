@@ -249,6 +249,8 @@ CREATE TABLE `orders` (
   `pay_type` varchar(20) DEFAULT NULL COMMENT '支付方式：ALIPAY支付宝 / MOCK模拟支付',
   `trade_no` varchar(64) DEFAULT NULL COMMENT '第三方支付交易号（回调返回）',
   `pay_time` datetime DEFAULT NULL COMMENT '支付时间',
+  `refund_reason` varchar(255) DEFAULT NULL COMMENT '退款原因',
+  `refund_time` datetime DEFAULT NULL COMMENT '退款时间',
   `create_time` datetime DEFAULT NULL COMMENT '下单时间',
   `update_time` datetime DEFAULT NULL COMMENT '修改时间',
   PRIMARY KEY (`id`),

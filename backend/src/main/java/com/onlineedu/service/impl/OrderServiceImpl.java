@@ -70,14 +70,26 @@ public class OrderServiceImpl implements OrderService {
             existing.setOrderNo(OrderNoUtil.generate(userId));
             existing.setAmount(course.getPrice());        // 重新快照当前价格
             existing.setStatus(Order.STATUS_UNPAID);
-            existing.setPayType(null);
-            existing.setTradeNo(null);
-            existing.setPayTime(null);
             existing.setUpdateTime(now);
-            orderMapper.updateById(existing);
+
+            // ★ 用 UpdateWrapper 显式 set(null)：updateById 会跳过 null 字段，
+            //   上一轮的支付信息、退款原因/时间就会残留到新订单上
+            orderMapper.update(null,
+                    new LambdaUpdateWrapper<Order>()
+                            .eq(Order::getId, existing.getId())
+                            .set(Order::getOrderNo, existing.getOrderNo())
+                            .set(Order::getAmount, existing.getAmount())
+                            .set(Order::getStatus, Order.STATUS_UNPAID)
+                            .set(Order::getPayType, null)
+                            .set(Order::getTradeNo, null)
+                            .set(Order::getPayTime, null)
+                            .set(Order::getRefundReason, null)
+                            .set(Order::getRefundTime, null)
+                            .set(Order::getUpdateTime, now));
             log.info("用户 {} 重新下单，复用订单行 id={}，新订单号 {}",
                     userId, existing.getId(), existing.getOrderNo());
-            return existing;
+            // 重新查一次，返回干净的新订单（内存里的 existing 还是旧支付信息）
+            return orderMapper.selectById(existing.getId());
         }
 
         // ③ 全新订单
@@ -195,5 +207,55 @@ public class OrderServiceImpl implements OrderService {
         }
         vo.setStudentPhone(PhoneUtil.mask(vo.getStudentPhone()));
         return vo;
+    }
+
+    @Override
+    public AdminOrderVO refundOrder(Long orderId, String refundReason) {
+        // ① 参数兜底校验
+        if (orderId == null || orderId <= 0) {
+            throw new BusinessException("订单不存在");
+        }
+        if (!StringUtils.hasText(refundReason)) {
+            throw new BusinessException("退款原因不能为空");
+        }
+        String reason = refundReason.trim();
+        if (reason.length() > 255) {
+            throw new BusinessException("退款原因最多 255 个字");
+        }
+
+        // ② 订单必须存在
+        Order order = orderMapper.selectById(orderId);
+        if (order == null) {
+            throw new BusinessException("订单不存在");
+        }
+
+        // ③ 状态校验：只有“已支付”能退款
+        if (order.getStatus() == Order.STATUS_REFUNDED) {
+            throw new BusinessException("该订单已退款，请勿重复操作");
+        }
+        if (order.getStatus() != Order.STATUS_PAID) {
+            throw new BusinessException("只有已支付的订单才能退款");
+        }
+
+        // ④ 条件更新：WHERE 里带 status=1，并发下只有一个管理员能退成功
+        //    不改 amount / trade_no / pay_time：它们是支付历史，必须保留
+        LocalDateTime now = LocalDateTime.now();
+        int rows = orderMapper.update(null,
+                new LambdaUpdateWrapper<Order>()
+                        .eq(Order::getId, orderId)
+                        .eq(Order::getStatus, Order.STATUS_PAID)
+                        .set(Order::getStatus, Order.STATUS_REFUNDED)
+                        .set(Order::getRefundReason, reason)
+                        .set(Order::getRefundTime, now)
+                        .set(Order::getUpdateTime, now));
+        if (rows == 0) {
+            // 查到是已支付、更新时却不是了：另一个请求抢先改了状态
+            log.warn("退款并发冲突：订单 {}", orderId);
+            throw new BusinessException("订单状态已变化，请刷新后重试");
+        }
+
+        log.info("管理员退款成功：订单 {}，金额 {}，原因 {}", orderId, order.getAmount(), reason);
+        // ⑤ 复用详情查询返回（手机号已脱敏、带学员/课程/老师信息）
+        return getAdminOrderDetail(orderId);
     }
 }

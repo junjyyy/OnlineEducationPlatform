@@ -117,4 +117,11 @@ public class AdminController {
     public Result<AdminOrderVO> orderDetail(@PathVariable Long id) {
         return Result.success(orderService.getAdminOrderDetail(id));
     }
+
+    /** 管理员退款：只有已支付订单能退，退款后状态变为已退款(3) */
+    @PutMapping("/orders/{id}/refund")
+    public Result<AdminOrderVO> refundOrder(@PathVariable Long id,
+                                            @RequestBody @Valid RefundRequest request) {
+        return Result.success(orderService.refundOrder(id, request.getRefundReason()));
+    }
 }

@@ -52,6 +52,12 @@ public class Order {
     /** 支付时间 */
     private LocalDateTime payTime;
 
+    /** 退款原因（管理员退款时填写） */
+    private String refundReason;
+
+    /** 退款时间 */
+    private LocalDateTime refundTime;
+
     /** 下单时间 */
     private LocalDateTime createTime;
 

@@ -2576,3 +2576,225 @@ Authorization: Bearer {{adminToken}}
 ### 415. 管理员看这条待支付订单详情 → 200，amount=99.90，status=0，payType=null，tradeNo=null，payTime=null
 GET http://localhost:8080/api/admin/orders/{{zId}}
 Authorization: Bearer {{adminToken}}
+
+### 416. 管理员登录，保存 adminToken
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "phone": "13800000003",
+  "password": "123456"
+}
+
+> {% client.global.set("adminToken", response.body.data.token); %}
+
+### 417. 小明登录，保存 stuToken
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "phone": "13800000001",
+  "password": "123456"
+}
+
+> {% client.global.set("stuToken", response.body.data.token); %}
+
+### 418. 王老师登录，保存 teaToken
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "phone": "13800000002",
+  "password": "123456"
+}
+
+> {% client.global.set("teaToken", response.body.data.token); %}
+
+### 419. 小张登录，保存 zhangToken
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "phone": "13900001111",
+  "password": "123456"
+}
+
+> {% client.global.set("zhangToken", response.body.data.token); %}
+
+### 420. 基线：管理员看已支付订单 → total=2（id=5、id=3）
+GET http://localhost:8080/api/admin/orders?status=1
+Authorization: Bearer {{adminToken}}
+
+### 421. 退款不填原因 → 500「退款原因不能为空」
+PUT http://localhost:8080/api/admin/orders/5/refund
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "refundReason": "   "
+}
+
+### 422. ⭐ 管理员退款订单 5 → 200，data.status=3，refundReason/refundTime 有值，amount/payTime/tradeNo 不变
+PUT http://localhost:8080/api/admin/orders/5/refund
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "refundReason": "课程内容与描述不符，学生申请退款"
+}
+
+### 423. 重复退款订单 5 → 500「该订单已退款，请勿重复操作」
+PUT http://localhost:8080/api/admin/orders/5/refund
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "refundReason": "再退一次"
+}
+
+### 424. 管理员看订单 5 详情 → status=3，带 refundReason、refundTime
+GET http://localhost:8080/api/admin/orders/5
+Authorization: Bearer {{adminToken}}
+
+### 425. 管理员看已退款列表 → total=1，id=5
+GET http://localhost:8080/api/admin/orders?status=3
+Authorization: Bearer {{adminToken}}
+
+### 426. 管理员看已支付列表 → total=1，只剩 id=3
+GET http://localhost:8080/api/admin/orders?status=1
+Authorization: Bearer {{adminToken}}
+
+### 427. ⭐ 小明「我的课程」→ 只剩 1 条（课程1），课程2 消失了
+GET http://localhost:8080/api/study/my-courses
+Authorization: Bearer {{stuToken}}
+
+### 428. ⭐ 小明看课程2的课时 → 500「您还没有购买这门课程」
+GET http://localhost:8080/api/study/course/2/videos
+Authorization: Bearer {{stuToken}}
+
+### 429. 小明看课程2的课件 → 500「您还没有购买这门课程」
+GET http://localhost:8080/api/study/course/2/materials
+Authorization: Bearer {{stuToken}}
+
+### 430. 小明看课程2的学习进度 → 500「您还没有购买这门课程」
+GET http://localhost:8080/api/study/course/2/progress
+Authorization: Bearer {{stuToken}}
+
+### 431. 小明看课程2详情（已下架 + 已退款）→ 500「课程不存在或已下架」
+GET http://localhost:8080/api/course/detail/2
+Authorization: Bearer {{stuToken}}
+
+### 432. 王老师查课程2班级学生 → 200，data=[]（退款学生已不在名单）
+GET http://localhost:8080/api/teacher/course/2/students
+Authorization: Bearer {{teaToken}}
+
+### 433. 回归：小明看课程1的课时仍正常 → 200，4 条（退款课程2不影响课程1）
+GET http://localhost:8080/api/study/course/1/videos
+Authorization: Bearer {{stuToken}}
+
+### 434. 王老师（TEACHER）调退款接口 → HTTP 403
+PUT http://localhost:8080/api/admin/orders/3/refund
+Authorization: Bearer {{teaToken}}
+Content-Type: application/json
+
+{
+  "refundReason": "老师越权退款"
+}
+
+### 435. 小张（STUDENT）调退款接口 → HTTP 403
+PUT http://localhost:8080/api/admin/orders/3/refund
+Authorization: Bearer {{zhangToken}}
+Content-Type: application/json
+
+{
+  "refundReason": "学生越权退款"
+}
+
+### 436. 不带 token → HTTP 401
+PUT http://localhost:8080/api/admin/orders/3/refund
+Content-Type: application/json
+
+{
+  "refundReason": "没登录"
+}
+
+### 437. 小张给课程1下单（未支付）→ 200，status=0
+POST http://localhost:8080/api/order/create
+Authorization: Bearer {{zhangToken}}
+Content-Type: application/json
+
+{
+  "courseId": 1
+}
+
+> {% client.global.set("zOrderId", response.body.data.id); %}
+
+### 438. 管理员对未支付订单退款 → 500「只有已支付的订单才能退款」
+PUT http://localhost:8080/api/admin/orders/{{zOrderId}}/refund
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "refundReason": "还没付钱就想退"
+}
+
+### 439. 小张支付该订单 → 200，data.status=1
+POST http://localhost:8080/api/order/pay/{{zOrderId}}
+Authorization: Bearer {{zhangToken}}
+
+### 440. ⭐ 管理员退款该订单 → 200，status=3
+PUT http://localhost:8080/api/admin/orders/{{zOrderId}}/refund
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "refundReason": "模拟退款测试"
+}
+
+### 441. 小张「我的课程」→ data=[]（已退款）
+GET http://localhost:8080/api/study/my-courses
+Authorization: Bearer {{zhangToken}}
+
+### 442. ⭐ 小张重新买课程1 → 200，id 还是 zOrderId，status=0，orderNo 是新号，refundReason/refundTime/payType/tradeNo/payTime 全是 null
+POST http://localhost:8080/api/order/create
+Authorization: Bearer {{zhangToken}}
+Content-Type: application/json
+
+{
+  "courseId": 1
+}
+
+> {% client.global.set("zOrderId", response.body.data.id); %}
+
+### 443. 小张支付新订单 → 200，status=1
+POST http://localhost:8080/api/order/pay/{{zOrderId}}
+Authorization: Bearer {{zhangToken}}
+
+### 444. 小张「我的课程」→ 1 条（课程1）
+GET http://localhost:8080/api/study/my-courses
+Authorization: Bearer {{zhangToken}}
+
+### 445. 退款不存在的订单 99999（带原因）→ 500「订单不存在」
+PUT http://localhost:8080/api/admin/orders/99999/refund
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "refundReason": "不存在"
+}
+
+### 446. 小明「我的课程」恢复为 2 条
+GET http://localhost:8080/api/study/my-courses
+Authorization: Bearer {{stuToken}}
+
+### 447. 小明看课程2课时恢复 200（8 条）
+GET http://localhost:8080/api/study/course/2/videos
+Authorization: Bearer {{stuToken}}
+
+### 448. 管理员看已退款列表 → total=0
+GET http://localhost:8080/api/admin/orders?status=3
+Authorization: Bearer {{adminToken}}
+
+### 449. 小张「我的课程」→ data=[]（测试订单已清理）
+GET http://localhost:8080/api/study/my-courses
+Authorization: Bearer {{zhangToken}}
